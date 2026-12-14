@@ -2060,6 +2060,7 @@
 
     function setView(view) {
       currentView = view;
+      try { localStorage.setItem('victoria_active_view', view); } catch (_) {}
       const isAdmin = view === 'admin';
       clientViewEl.classList.toggle('hidden', isAdmin);
       adminViewEl.classList.toggle('hidden', !isAdmin);
@@ -2542,12 +2543,12 @@
         : '';
       const engine = v && Array.isArray(v.engines) && v.engines.length ? v.engines[0] : '';
       return `
-        <div class="veh-row grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 items-center">
-          <input type="text" value="${make}" placeholder="Marca (ej. VW)" class="veh-row-make h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
-          <input type="text" value="${model}" placeholder="Modelo (ej. Lupo)" class="veh-row-model h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
-          <input type="text" value="${years}" placeholder="Años (ej. 2005-2009)" class="veh-row-years h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
-          <input type="text" value="${engine}" placeholder="Motor (ej. 1.6L)" class="veh-row-engine h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
-          <button type="button" class="btn-remove-veh-row h-9 w-9 rounded-xl border border-slatex-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-slatex-400 hover:text-rose-600 flex items-center justify-center transition-colors col-span-2 sm:col-span-1 justify-self-end" title="Quitar vehículo">
+        <div class="veh-row grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 items-center w-full min-w-0">
+          <input type="text" value="${make}" placeholder="Marca (ej. VW)" class="veh-row-make w-full min-w-0 h-9 px-2.5 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+          <input type="text" value="${model}" placeholder="Modelo (ej. Lupo)" class="veh-row-model w-full min-w-0 h-9 px-2.5 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+          <input type="text" value="${years}" placeholder="Años (ej. 2005-2009)" class="veh-row-years w-full min-w-0 h-9 px-2.5 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+          <input type="text" value="${engine}" placeholder="Motor (ej. 1.6L)" class="veh-row-engine w-full min-w-0 h-9 px-2.5 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+          <button type="button" class="btn-remove-veh-row h-9 w-9 shrink-0 rounded-xl border border-slatex-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-slatex-400 hover:text-rose-600 flex items-center justify-center transition-colors col-span-2 sm:col-span-1 justify-self-end" title="Quitar vehículo">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -3074,7 +3075,13 @@
     });
 
     startDynamicHeroText();
-    syncAll();
+    try {
+      const savedView = localStorage.getItem('victoria_active_view');
+      if (savedView === 'admin') setView('admin');
+      else syncAll();
+    } catch (_) {
+      syncAll();
+    }
 
     async function loadPublicCatalogFromSupabase() {
       if (!sbClient) return;
