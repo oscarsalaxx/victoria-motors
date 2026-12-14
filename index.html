@@ -546,10 +546,7 @@
             <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slatex-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           </div>
 
-          <button id="btn-reset-demo-catalog" type="button" class="h-10 px-4 rounded-full bg-white/80 hover:bg-white border border-slatex-200/90 text-xs font-semibold text-slatex-600 hover:text-slatex-900 inline-flex items-center gap-1.5 transition-colors">
-            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-            <span>Restaurar demo</span>
-          </button>
+
         </div>
       </div>
 
@@ -964,7 +961,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden items-center gap-2.5 px-4 py-3 rounded-full liquid-glass-dark text-white text-sm font-medium">
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden items-center gap-2.5 px-4 py-3 rounded-full bg-slatex-950/95 backdrop-blur-xl border border-brand-400/40 shadow-[0_14px_38px_rgba(13,14,18,0.42)] text-white text-sm font-medium">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-brand-300 shrink-0"></i>
     <span id="toast-message">Acción completada</span>
   </div>
@@ -2420,71 +2417,7 @@
       renderAdmin();
     });
 
-    async function seedDemoToSupabase() {
-      if (!sbClient || !sbAdminUser) return;
-      showToast('Subiendo catálogo demo a Supabase...');
-      try {
-        const supNames = [...new Set(DEFAULT_PARTS.map((p) => p.supplier).filter(Boolean))];
-        const supMap = {};
-        for (const sName of supNames) {
-          const { data, error } = await sbClient.from('suppliers').upsert({ name: sName }, { onConflict: 'name' }).select().single();
-          if (error) throw error;
-          supMap[sName] = data.id;
-        }
-        for (const dp of DEFAULT_PARTS) {
-          const { data: insertedPart, error: pErr } = await sbClient.from('parts').insert({
-            part_number: dp.partNumber,
-            oem_codes: dp.oemCodes || [],
-            barcode: dp.barcode || '',
-            name: dp.name,
-            brand: dp.brand,
-            category: dp.category,
-            cost_price: Number(dp.costPrice) || 0,
-            price: Number(dp.price) || 0,
-            supplier_id: supMap[dp.supplier] || null,
-            image_url: dp.image || '',
-            description: dp.description || '',
-            featured: Boolean(dp.featured)
-          }).select().single();
-          if (pErr) throw pErr;
-          if (Array.isArray(dp.vehicles) && dp.vehicles.length) {
-            const vRows = dp.vehicles.map((v) => ({
-              part_id: insertedPart.id,
-              make: v.make,
-              model: v.model,
-              years: v.years || [],
-              engines: v.engines || []
-            }));
-            await sbClient.from('part_vehicles').insert(vRows);
-          }
-          if (Array.isArray(dp.priceHistory) && dp.priceHistory.length) {
-            const hRows = dp.priceHistory.map((h) => ({
-              part_id: insertedPart.id,
-              cost_price: Number(h.costPrice) || 0,
-              price: Number(h.price) || 0,
-              note: h.note || 'Alta inicial'
-            }));
-            await sbClient.from('part_price_history').insert(hRows);
-          }
-        }
-        await loadAdminDataFromSupabase();
-        showToast('12 refacciones demo guardadas en Supabase');
-      } catch (err) {
-        showToast('Error al subir demo: ' + (err.message || 'revisa tus políticas'));
-      }
-    }
 
-    document.getElementById('btn-reset-demo-catalog').addEventListener('click', async () => {
-      if (sbClient && sbAdminUser) {
-        await seedDemoToSupabase();
-        return;
-      }
-      PARTS = JSON.parse(JSON.stringify(DEFAULT_PARTS));
-      adminSupplierFilter = 'Todos';
-      saveParts();
-      renderAdmin();
-      showToast('Catálogo demo restaurado');
-    });
 
     function renderPresetImages() {
       const container = document.getElementById('form-preset-images');
@@ -3177,14 +3110,9 @@
       const authCtrl = document.getElementById('supabase-auth-controls');
       const loginCard = document.getElementById('supabase-login-card');
       const emailEl = document.getElementById('supabase-user-email');
-      const resetDemoBtn = document.getElementById('btn-reset-demo-catalog');
-
       if (!sbClient) return;
       dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
       txt.textContent = 'Conectado a Supabase · Base de datos en la nube activa';
-      if (resetDemoBtn) {
-        resetDemoBtn.querySelector('span').textContent = 'Subir 12 demo a Supabase';
-      }
 
       const adminWorkspace = document.getElementById('admin-protected-workspace');
       const adminHeroActions = document.getElementById('admin-hero-actions');
