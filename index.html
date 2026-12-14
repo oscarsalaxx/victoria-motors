@@ -29,7 +29,7 @@
           const data = await res.json();
           if (data && data.makes) {
             EXTERNAL_VEHICLES = data.makes;
-            if (typeof populateVehicleMakeSelect === 'function') populateVehicleMakeSelect();
+            if (typeof populateMakes === 'function') populateMakes();
           }
         }
       } catch (_) {}
@@ -1782,12 +1782,27 @@
     const clearVehBtn = document.getElementById('btn-clear-vehicle');
 
     function getAllVehicleEntries() {
-      return PARTS.flatMap((p) => p.vehicles || []);
+      const fromParts = PARTS.flatMap((p) => p.vehicles || []);
+      if (!EXTERNAL_VEHICLES) return fromParts;
+      const fromExt = [];
+      Object.entries(EXTERNAL_VEHICLES).forEach(([make, modelsObj]) => {
+        Object.entries(modelsObj || {}).forEach(([model, info]) => {
+          fromExt.push({
+            make,
+            model,
+            years: Array.isArray(info.years) ? info.years : [],
+            engines: Array.isArray(info.engines) ? info.engines : []
+          });
+        });
+      });
+      return [...fromParts, ...fromExt];
     }
 
     function populateMakes() {
+      const prev = vehMakeEl.value;
       const makes = [...new Set(getAllVehicleEntries().map((v) => v.make))].sort((a, b) => a.localeCompare(b, 'es'));
       vehMakeEl.innerHTML = '<option value="">1. Marca</option>' + makes.map((m) => `<option value="${m}">${m}</option>`).join('');
+      if (prev && makes.includes(prev)) vehMakeEl.value = prev;
     }
 
     function populateModels(make) {
