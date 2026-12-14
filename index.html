@@ -1,0 +1,2947 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Victoria Motors — Refaccionaria</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script>
+    const SUPABASE_URL = 'https://mgauycicuiphtnmrfvib.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_y4FyVtdAgeEB1A11_6BSVA_usPfNbxF';
+    const VEHICLES_JSON_URL = './data/vehicles-mx.json';
+
+    const sbClient = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let EXTERNAL_VEHICLES = null;
+    async function loadExternalVehiclesCatalog() {
+      try {
+        const res = await fetch(VEHICLES_JSON_URL, { cache: 'force-cache' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.makes) {
+            EXTERNAL_VEHICLES = data.makes;
+            if (typeof populateVehicleMakeSelect === 'function') populateVehicleMakeSelect();
+          }
+        }
+      } catch (_) {}
+    }
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              200: '#ddd6fe',
+              300: '#c4b5fd',
+              400: '#a78bfa',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              800: '#5b21b6',
+              900: '#4c1d95',
+              950: '#2e1065',
+            },
+            slatex: {
+              50: '#f8fafc',
+              100: '#f1f5f9',
+              200: '#e2e8f0',
+              300: '#cbd5e1',
+              400: '#94a3b8',
+              500: '#64748b',
+              600: '#475569',
+              700: '#334155',
+              800: '#1e2028',
+              900: '#14151b',
+              950: '#0d0e12',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: linear-gradient(180deg, #f3f1f9 0%, #f5f5f8 45%, #efedf6 100%);
+      color: #1e2028;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Liquid Glass Surfaces */
+    .liquid-glass-dark {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 12px 40px rgba(13, 14, 18, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .liquid-glass-light {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.56));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 10px 30px rgba(76, 29, 149, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .liquid-pill {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* Motion Elements */
+    @keyframes floatSlow {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(18px, -22px, 0) scale(1.06); }
+    }
+    @keyframes floatReverse {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(-20px, 18px, 0) scale(0.95); }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes textSwapIn {
+      0% { opacity: 0; transform: translateY(12px) scale(0.97); filter: blur(4px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    .animate-float-slow {
+      animation: floatSlow 9s ease-in-out infinite;
+    }
+    .animate-float-reverse {
+      animation: floatReverse 11s ease-in-out infinite;
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+    .dynamic-word-in {
+      display: inline-block;
+      animation: textSwapIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Smooth Morphing Header */
+    #main-header {
+      width: 100%;
+      max-width: 100vw;
+      margin-top: 0;
+      border-radius: 0 0 28px 28px;
+      transition:
+        max-width 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-top 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.4s ease,
+        box-shadow 0.45s ease,
+        border-color 0.4s ease;
+    }
+    #main-header.is-floating {
+      max-width: 1040px;
+      margin-top: 12px;
+      border-radius: 9999px;
+      background-color: rgba(13, 14, 18, 0.82);
+      border-color: rgba(255, 255, 255, 0.22);
+      box-shadow: 0 18px 42px rgba(13, 14, 18, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    #header-inner {
+      height: 74px;
+      transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1), padding 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #main-header.is-floating #header-inner {
+      height: 64px;
+    }
+    @media (max-width: 640px) {
+      #header-inner {
+        height: 64px;
+      }
+      #main-header.is-floating #header-inner {
+        height: 58px;
+      }
+    }
+    .hero-car-mask {
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 68%, rgba(0,0,0,0.65) 85%, transparent 100%);
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 68%, rgba(0,0,0,0.65) 85%, transparent 100%);
+    }
+    @keyframes carIdlePulse {
+      0%, 100% { transform: scale(1) translateY(0px); }
+      50% { transform: scale(1.008) translateY(-2px); }
+    }
+    .animate-car-idle {
+      animation: carIdlePulse 16s ease-in-out infinite;
+    }
+    #hero-car-img {
+      will-change: transform, opacity, filter;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease-out, filter 0.28s ease-out;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="min-h-screen flex flex-col text-slatex-800 antialiased overflow-x-hidden">
+
+  <!-- Morphing Liquid Glass Header (Docked rounded-b-3xl -> Floating wider/thicker pill on scroll) -->
+  <div id="header-wrap" class="fixed top-0 left-0 right-0 z-30 px-0 sm:px-4 pointer-events-none transition-[padding] duration-500 ease-out">
+    <header id="main-header" class="pointer-events-auto mx-auto bg-slatex-950/90 backdrop-blur-xl border border-t-0 border-white/15 shadow-lg">
+      <div id="header-inner" class="max-w-6xl mx-auto px-5 sm:px-7 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <img
+            id="header-logo"
+            src="./assets/victoria_shield.png"
+            alt="Logo Victoria Motors"
+            class="h-12 sm:h-14 w-auto object-contain drop-shadow-[0_0_18px_rgba(167,139,250,0.75)] shrink-0 transition-transform duration-300 hover:scale-105"
+          />
+          <div class="min-w-0">
+            <h1 class="text-white font-extrabold text-sm sm:text-base tracking-tight leading-none truncate">
+              VICTORIA <span class="text-brand-400">MOTORS</span>
+            </h1>
+            <p class="text-[10px] sm:text-[11px] text-slatex-400 mt-0.5 truncate">Refaccionaria · Al servicio de tu auto</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <!-- Mode Switcher: Tienda / Admin -->
+          <div class="inline-flex items-center p-1 rounded-full liquid-pill">
+            <button id="btn-view-client" type="button" class="px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-slatex-900 shadow-sm">
+              Tienda
+            </button>
+            <button id="btn-view-admin" type="button" class="px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all text-slatex-300 hover:text-white inline-flex items-center gap-1.5">
+              <i data-lucide="shield" class="w-3.5 h-3.5"></i>
+              <span>Admin</span>
+            </button>
+          </div>
+
+          <button id="btn-open-cart" type="button" class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-brand-950/40 transition-all hover:scale-[1.02]">
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Pedido</span>
+            <span id="cart-badge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-slatex-950/75 text-brand-200 text-xs font-bold">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <div id="client-view">
+  <!-- Hero Search with Ambient Liquid Motion -->
+  <section class="relative bg-gradient-to-b from-slatex-950 via-[#1f1636] to-slatex-900 text-white overflow-hidden">
+    <!-- Floating Liquid Orbs -->
+    <div class="absolute -top-20 -left-16 w-72 h-72 rounded-full bg-brand-600/25 blur-3xl animate-float-slow pointer-events-none"></div>
+    <div class="absolute -bottom-24 right-0 w-96 h-96 rounded-full bg-purple-500/20 blur-3xl animate-float-reverse pointer-events-none"></div>
+    <div class="absolute top-12 right-1/4 w-44 h-44 rounded-full bg-violet-400/10 blur-2xl animate-float-slow pointer-events-none"></div>
+
+    <!-- Auto de fondo con iluminación morada y movimiento parallax al desplazar -->
+    <div id="hero-car-backdrop" class="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true">
+      <div class="relative w-full max-w-5xl h-full flex items-center justify-center animate-car-idle">
+        <div class="absolute w-[65%] h-[55%] rounded-full bg-brand-600/20 blur-3xl"></div>
+        <img
+          id="hero-car-img"
+          src="./assets/hero_car.png"
+          alt=""
+          class="hero-car-mask w-[108%] sm:w-[88%] max-w-[920px] h-auto object-contain opacity-55 sm:opacity-60 translate-y-4 sm:translate-y-5 drop-shadow-[0_18px_45px_rgba(139,92,246,0.28)]"
+        />
+      </div>
+      <div class="absolute inset-0 bg-gradient-to-b from-slatex-950/55 via-transparent to-slatex-900/80"></div>
+    </div>
+
+    <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-28 sm:pb-16 text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full liquid-pill text-brand-200 text-xs font-medium mb-4">
+        <span class="w-1.5 h-1.5 rounded-full bg-brand-400 animate-pulse"></span>
+        <span>Consulta directa por número de parte</span>
+      </div>
+
+      <h2 class="text-2xl sm:text-4xl lg:text-[2.65rem] font-extrabold tracking-tight text-white max-w-3xl mx-auto leading-snug">
+        <span class="block">Refacciones listas para tu auto,</span>
+        <span class="block mt-1">
+          <span id="dynamic-hero-text" class="dynamic-word-in inline-block pb-2 leading-[1.2] bg-gradient-to-r from-brand-300 via-purple-200 to-brand-400 bg-clip-text text-transparent">con envío nacional</span>
+        </span>
+      </h2>
+      <p class="mt-3 text-sm sm:text-base text-slatex-300 max-w-xl mx-auto">
+        Compra refacciones originales y OEM en línea con envío a todo México o recoge en tienda.
+      </p>
+
+      <!-- Liquid Glass Search Bar -->
+      <div class="mt-8 max-w-2xl mx-auto">
+        <div class="liquid-glass-dark flex items-center gap-2 p-1.5 sm:p-2 rounded-full transition-all focus-within:border-brand-400/70 focus-within:shadow-[0_0_30px_rgba(139,92,246,0.28)]">
+          <div class="relative flex-1 flex items-center">
+            <i data-lucide="search" class="w-4 h-4 sm:w-5 sm:h-5 text-brand-300 absolute left-4 pointer-events-none"></i>
+            <input
+              id="search-input"
+              type="text"
+              autocomplete="off"
+              placeholder="Buscar N° de parte, OEM, pieza o auto..."
+              class="w-full bg-transparent text-white placeholder-slatex-400 pl-11 pr-9 py-2.5 sm:py-3 text-sm sm:text-base focus:outline-none"
+            />
+            <button id="btn-clear-search" type="button" title="Limpiar" class="hidden absolute right-2 p-1.5 rounded-full text-slatex-400 hover:text-white hover:bg-white/10 transition-colors">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <button id="btn-search-submit" type="button" class="px-5 sm:px-6 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white font-semibold text-sm transition-all shrink-0 shadow-md">
+            Buscar
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Búsqueda por Auto (Cascada: Marca -> Modelo -> Año -> Motor) -->
+      <div class="mt-5 max-w-4xl mx-auto liquid-glass-dark rounded-3xl p-3.5 sm:p-4 text-left">
+        <div class="flex items-center justify-between gap-2 mb-2.5 px-1">
+          <div class="inline-flex items-center gap-2 text-xs font-semibold text-brand-200">
+            <i data-lucide="car" class="w-4 h-4 text-brand-300"></i>
+            <span>Búsqueda por auto</span>
+          </div>
+          <button id="btn-clear-vehicle" type="button" class="hidden text-[11px] font-semibold text-brand-300 hover:text-white inline-flex items-center gap-1 transition-colors">
+            <i data-lucide="x" class="w-3 h-3"></i>
+            Limpiar vehículo
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div class="relative">
+            <select id="veh-make" class="appearance-none w-full h-10 text-xs sm:text-sm font-medium bg-slatex-950/70 text-white border border-white/15 rounded-2xl pl-4 pr-9 focus:outline-none focus:border-brand-400 transition-colors cursor-pointer">
+              <option value="">1. Marca</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-slatex-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+
+          <div class="relative">
+            <select id="veh-model" disabled class="appearance-none w-full h-10 text-xs sm:text-sm font-medium bg-slatex-950/70 text-white border border-white/15 rounded-2xl pl-4 pr-9 focus:outline-none focus:border-brand-400 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer">
+              <option value="">2. Modelo</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-slatex-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+
+          <div class="relative">
+            <select id="veh-year" disabled class="appearance-none w-full h-10 text-xs sm:text-sm font-medium bg-slatex-950/70 text-white border border-white/15 rounded-2xl pl-4 pr-9 focus:outline-none focus:border-brand-400 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer">
+              <option value="">3. Año</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-slatex-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+
+          <div class="relative">
+            <select id="veh-engine" disabled class="appearance-none w-full h-10 text-xs sm:text-sm font-medium bg-slatex-950/70 text-white border border-white/15 rounded-2xl pl-4 pr-9 focus:outline-none focus:border-brand-400 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer">
+              <option value="">4. Motor</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-slatex-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="relative flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11 space-y-10">
+
+    <!-- Featured Available Spotlight -->
+    <section id="featured-stock-section" class="space-y-4">
+      <div class="flex items-end justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-brand-600">Envío a todo México</span>
+          <h3 class="text-lg sm:text-xl font-bold text-slatex-900 mt-0.5">Refacciones Destacadas</h3>
+        </div>
+      </div>
+
+      <div id="featured-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- Catalog Section -->
+    <section class="space-y-5">
+      <!-- Integrated Catalog Header (No redundant category pills) -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-2 border-b border-slatex-200/70">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-brand-600">Catálogo completo</span>
+          <div class="flex flex-wrap items-center gap-2.5 mt-0.5">
+            <h3 class="text-lg sm:text-xl font-bold text-slatex-900">Todas las Refacciones</h3>
+            <span id="results-summary" class="text-xs font-medium text-slatex-500 bg-white/80 px-2.5 py-0.5 rounded-full border border-slatex-200/80">12 refacciones</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btn-reset-filters" type="button" class="hidden text-brand-700 hover:text-brand-800 font-semibold inline-flex items-center gap-1 px-3.5 h-9 rounded-full bg-brand-50 hover:bg-brand-100 text-xs transition-colors">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            Limpiar filtros
+          </button>
+
+          <div class="relative flex items-center">
+            <select id="sort-select" class="appearance-none h-9 text-xs font-semibold bg-white/90 border border-slatex-200/90 rounded-full pl-4 pr-9 text-slatex-700 focus:outline-none focus:border-brand-500 cursor-pointer shadow-sm">
+              <option value="featured">Ordenar: Destacados</option>
+              <option value="price-asc">Precio: Menor a mayor</option>
+              <option value="price-desc">Precio: Mayor a menor</option>
+              <option value="name-asc">Nombre: A - Z</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slatex-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Product Grid -->
+      <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden liquid-glass-light rounded-3xl p-10 text-center max-w-md mx-auto">
+        <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="search-x" class="w-6 h-6"></i>
+        </div>
+        <h4 class="text-base font-bold text-slatex-900">Sin resultados para esa búsqueda</h4>
+        <p class="text-xs sm:text-sm text-slatex-500 mt-1">
+          Revisa el número de parte o prueba con otra categoría.
+        </p>
+        <button id="btn-empty-reset" type="button" class="mt-4 inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold transition-colors">
+          Ver todo el catálogo
+        </button>
+      </div>
+    </section>
+  </main>
+
+  </div><!-- /#client-view -->
+
+  <!-- ==================== ADMIN VIEW ==================== -->
+  <div id="admin-view" class="hidden flex-1 flex flex-col">
+    <!-- Admin Hero Banner -->
+    <section class="relative bg-gradient-to-b from-slatex-950 via-[#1f1636] to-slatex-900 text-white overflow-hidden">
+      <div class="absolute -top-20 -right-16 w-72 h-72 rounded-full bg-brand-600/25 blur-3xl animate-float-slow pointer-events-none"></div>
+      <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-10 sm:pt-28 sm:pb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full liquid-pill text-brand-200 text-xs font-medium mb-3">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-brand-300"></i>
+            <span>Panel de Administrador</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            Gestión de Catálogo y Refacciones
+          </h2>
+          <p class="mt-1.5 text-sm text-slatex-300 max-w-xl">
+            Sube nuevas piezas, asigna números de parte, compatibilidad por vehículo e imágenes para la tienda en línea.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button id="btn-open-csv-modal" type="button" class="px-4 py-2.5 rounded-full liquid-pill hover:bg-white/20 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all">
+            <i data-lucide="upload" class="w-4 h-4 text-brand-300"></i>
+            <span>Importar CSV</span>
+          </button>
+          <button id="btn-open-supplier-modal" type="button" class="px-4 py-2.5 rounded-full liquid-pill hover:bg-white/20 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all">
+            <i data-lucide="building-2" class="w-4 h-4 text-brand-300"></i>
+            <span>Alta proveedor</span>
+          </button>
+          <button id="btn-open-admin-form" type="button" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-brand-950/40 inline-flex items-center gap-2 transition-all hover:scale-[1.02]">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Subir refacción</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Admin Main Workspace -->
+    <section class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <!-- Estado de Conexión Supabase & Sesión Admin -->
+      <div id="supabase-status-bar" class="liquid-glass-light rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span id="supabase-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          <p id="supabase-status-text" class="text-xs font-semibold text-slatex-700">
+            Modo Demo Local · Configura SUPABASE_URL y SUPABASE_ANON_KEY en index.html para conectar tu base de datos.
+          </p>
+        </div>
+        <div id="supabase-auth-controls" class="hidden flex items-center gap-2">
+          <span id="supabase-user-email" class="text-xs text-slatex-500 font-medium"></span>
+          <button id="btn-supabase-logout" type="button" class="px-3.5 py-1.5 rounded-full bg-slatex-900 hover:bg-rose-600 text-white text-xs font-semibold transition-colors">
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+
+      <!-- Login Admin (solo visible si Supabase está activo y no hay sesión) -->
+      <div id="supabase-login-card" class="hidden liquid-glass-light rounded-3xl p-6 max-w-md mx-auto">
+        <h3 class="text-base font-extrabold text-slatex-900">Iniciar sesión de Administrador</h3>
+        <p class="text-xs text-slatex-500 mt-1">Acceso protegido con Supabase Auth para gestionar proveedores, costos y catálogo.</p>
+        <form id="supabase-login-form" class="mt-4 space-y-3">
+          <input id="sb-login-email" type="email" required placeholder="Correo de administrador" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-sm focus:outline-none focus:border-brand-500" />
+          <input id="sb-login-password" type="password" required placeholder="Contraseña" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-sm focus:outline-none focus:border-brand-500" />
+          <button type="submit" class="w-full h-10 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-md">
+            Entrar al Panel
+          </button>
+        </form>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="liquid-glass-light rounded-3xl p-5 flex items-center gap-4">
+          <div class="w-11 h-11 rounded-2xl bg-brand-100 text-brand-700 flex items-center justify-center shrink-0">
+            <i data-lucide="package" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slatex-500 uppercase tracking-wider">Catálogo total</p>
+            <p class="text-2xl font-extrabold text-slatex-900"><span id="admin-stat-total">0</span> piezas</p>
+          </div>
+        </div>
+
+        <div class="liquid-glass-light rounded-3xl p-5 flex items-center gap-4">
+          <div class="w-11 h-11 rounded-2xl bg-purple-100 text-brand-700 flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slatex-500 uppercase tracking-wider">Destacadas</p>
+            <p class="text-2xl font-extrabold text-slatex-900"><span id="admin-stat-featured">0</span> en portada</p>
+          </div>
+        </div>
+
+        <div class="liquid-glass-light rounded-3xl p-5 flex items-center gap-4">
+          <div class="w-11 h-11 rounded-2xl bg-slatex-200/70 text-slatex-700 flex items-center justify-center shrink-0">
+            <i data-lucide="car" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slatex-500 uppercase tracking-wider">Marcas cubiertas</p>
+            <p class="text-2xl font-extrabold text-slatex-900"><span id="admin-stat-makes">0</span> marcas</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sección Proveedores (Solo Administrador) -->
+      <div class="liquid-glass-light rounded-3xl p-5 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-2xl bg-brand-100 text-brand-700 flex items-center justify-center shrink-0">
+              <i data-lucide="building-2" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slatex-900">Proveedores</h3>
+              <p class="text-[11px] text-slatex-500">Uso interno · Da de alta proveedores, consulta su contacto o filtra sus piezas</p>
+            </div>
+          </div>
+          <button id="btn-open-supplier-modal-2" type="button" class="h-9 px-4 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shadow-sm shrink-0">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Dar de alta proveedor</span>
+          </button>
+        </div>
+        <div id="admin-suppliers-list" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Admin Filter & Search Toolbar -->
+      <div class="liquid-glass-light rounded-3xl p-4 flex flex-col md:flex-row items-center justify-between gap-3">
+        <div class="relative w-full md:max-w-sm">
+          <i data-lucide="search" class="w-4 h-4 text-brand-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="admin-search-input" type="text" placeholder="Buscar N° parte, código de barras o proveedor..." class="w-full h-10 bg-white/90 border border-slatex-200/90 rounded-full pl-10 pr-4 text-xs sm:text-sm text-slatex-800 placeholder-slatex-400 focus:outline-none focus:border-brand-500" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2.5 w-full md:w-auto">
+          <div class="relative">
+            <select id="admin-cat-filter" class="appearance-none h-10 text-xs font-semibold bg-white/90 border border-slatex-200/90 rounded-full pl-4 pr-9 text-slatex-700 focus:outline-none focus:border-brand-500 cursor-pointer">
+              <option value="Todas">Todas las categorías</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slatex-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+
+          <button id="btn-reset-demo-catalog" type="button" class="h-10 px-4 rounded-full bg-white/80 hover:bg-white border border-slatex-200/90 text-xs font-semibold text-slatex-600 hover:text-slatex-900 inline-flex items-center gap-1.5 transition-colors">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Restaurar demo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Products Table -->
+      <div class="liquid-glass-light rounded-3xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slatex-200/80 text-[11px] font-bold uppercase tracking-wider text-slatex-500 bg-white/50">
+                <th class="py-3.5 px-5">Refacción / Proveedor</th>
+                <th class="py-3.5 px-4">N° Parte / Código Barras</th>
+                <th class="py-3.5 px-4">Costo / Venta</th>
+                <th class="py-3.5 px-4 text-center">Destacada</th>
+                <th class="py-3.5 px-5 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body" class="divide-y divide-slatex-200/60 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="admin-empty-state" class="hidden p-10 text-center text-sm text-slatex-500">
+          No hay refacciones que coincidan con tu filtro.
+        </div>
+      </div>
+    </section>
+  </div><!-- /#admin-view -->
+
+  <!-- Minimalist Footer with Social Icons -->
+  <footer class="bg-slatex-950 text-slatex-400 border-t border-white/10 mt-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col md:flex-row items-center justify-between gap-5 text-xs">
+      <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 text-center sm:text-left">
+        <span class="text-white font-bold tracking-tight">VICTORIA <span class="text-brand-400">MOTORS</span></span>
+        <span class="hidden sm:inline text-slatex-600">·</span>
+        <span class="text-slatex-400">Envíos a todo México · Guadalupe Victoria, Puebla · Tel. 282 690 46 95</span>
+      </div>
+
+      <!-- Social Media Icons -->
+      <div class="flex items-center gap-2.5">
+        <button type="button" data-social="Facebook" data-social-info="Victoria Motors Autopartes" title="Facebook" class="social-btn w-9 h-9 rounded-full liquid-pill flex items-center justify-center text-slatex-300 hover:text-white hover:bg-brand-600/50 hover:border-brand-400/50 transition-all hover:-translate-y-0.5">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 9H16V6h-2.5C11.57 6 10 7.57 10 9.5V11H8v3h2v7h3v-7h2.5l.5-3H13v-1.5c0-.28.22-.5.5-.5z"/></svg>
+        </button>
+        <button type="button" data-social="Instagram" data-social-info="@victoriamotors.refacciones" title="Instagram" class="social-btn w-9 h-9 rounded-full liquid-pill flex items-center justify-center text-slatex-300 hover:text-white hover:bg-brand-600/50 hover:border-brand-400/50 transition-all hover:-translate-y-0.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+        </button>
+        <button type="button" data-social="WhatsApp" data-social-info="282 118 7233" title="WhatsApp: 282 118 7233" class="social-btn w-9 h-9 rounded-full liquid-pill flex items-center justify-center text-slatex-300 hover:text-emerald-300 hover:bg-emerald-500/20 hover:border-emerald-400/40 transition-all hover:-translate-y-0.5">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.77 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.83-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.37-.14-.2-1.18-1.57-1.18-3s.75-2.13 1.01-2.42c.27-.29.58-.36.77-.36h.56c.18 0 .42-.07.66.5.24.58.82 2 .89 2.15.07.15.12.32.02.52-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.26 1.63 2.04 1.12 1 2.07 1.31 2.37 1.46.3.15.47.12.64-.07.17-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.27.1 1.72.81 2.02.96.3.15.5.22.57.34.07.12.07.7-.17 1.38z"/></svg>
+        </button>
+        <button type="button" data-social="TikTok" data-social-info="@victoriamotors.mx" title="TikTok" class="social-btn w-9 h-9 rounded-full liquid-pill flex items-center justify-center text-slatex-300 hover:text-white hover:bg-brand-600/50 hover:border-brand-400/50 transition-all hover:-translate-y-0.5">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.75a4.85 4.85 0 0 1-1.01-.06z"/></svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Product Detail Modal -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slatex-950/70 backdrop-blur-md">
+    <div class="bg-white/95 backdrop-blur-xl rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-white/60 animate-fade-up">
+      <div id="detail-modal-body" class="p-5 sm:p-6"></div>
+    </div>
+  </div>
+
+  <!-- Cart / Quote Drawer -->
+  <div id="cart-drawer" class="fixed inset-0 z-50 hidden">
+    <div id="cart-backdrop" class="absolute inset-0 bg-slatex-950/65 backdrop-blur-sm"></div>
+    <aside class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-white/95 backdrop-blur-xl shadow-2xl flex flex-col border-l border-white/40 sm:rounded-l-3xl overflow-hidden">
+      <div class="p-5 bg-slatex-950 text-white flex items-center justify-between border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="shopping-bag" class="w-5 h-5 text-brand-400"></i>
+          <h3 class="font-bold text-base">Tu Pedido</h3>
+        </div>
+        <button id="btn-close-cart" type="button" class="p-2 rounded-full text-slatex-400 hover:text-white hover:bg-white/10 transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="cart-items-container" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+
+      <div id="cart-footer" class="p-5 bg-slatex-50/90 border-t border-slatex-200 space-y-3">
+        <div class="space-y-1.5 text-sm">
+          <div class="flex justify-between text-slatex-600">
+            <span>Subtotal</span>
+            <span id="cart-subtotal" class="font-medium">$0.00</span>
+          </div>
+          <div class="flex justify-between text-slatex-600">
+            <span>IVA (16%)</span>
+            <span id="cart-iva" class="font-medium">$0.00</span>
+          </div>
+          <div class="flex justify-between text-base font-bold text-slatex-900 pt-2 border-t border-slatex-200">
+            <span>Total</span>
+            <span id="cart-total" class="text-brand-700">$0.00</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="btn-clear-cart" type="button" class="px-4 py-2.5 rounded-full border border-slatex-300 text-slatex-700 hover:bg-slatex-100 text-sm font-semibold transition-colors">
+            Vaciar
+          </button>
+          <button id="btn-confirm-quote" type="button" class="px-4 py-2.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-sm font-semibold shadow-sm transition-all">
+            Generar Folio
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Admin Create / Edit Part Modal -->
+  <div id="admin-form-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slatex-950/75 backdrop-blur-md">
+    <div class="bg-white/95 backdrop-blur-xl rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-white/60 animate-fade-up p-5 sm:p-7">
+      <div class="flex items-center justify-between gap-4 pb-4 border-b border-slatex-200">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Catálogo Victoria Motors</span>
+          <h3 id="admin-form-title" class="text-lg sm:text-xl font-extrabold text-slatex-900">Subir Nueva Refacción</h3>
+        </div>
+        <button id="btn-close-admin-form" type="button" class="p-2 rounded-full text-slatex-400 hover:text-slatex-700 hover:bg-slatex-100 transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="admin-part-form" class="mt-5 space-y-5">
+        <input id="form-part-id" type="hidden" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slatex-700 mb-1.5">Número de Parte *</label>
+            <input id="form-part-number" type="text" required placeholder="Ej. 04E115561H" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white font-mono text-sm focus:outline-none focus:border-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slatex-700 mb-1.5">Códigos OEM (separados por coma)</label>
+            <input id="form-oem-codes" type="text" placeholder="Ej. OC 977/1, W712/95" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white font-mono text-sm focus:outline-none focus:border-brand-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slatex-700 mb-1.5">Nombre de la refacción *</label>
+            <input id="form-name" type="text" required placeholder="Ej. Kit de Balatas Delanteras Cerámicas" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-sm focus:outline-none focus:border-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slatex-700 mb-1.5">Marca de la pieza *</label>
+            <input id="form-brand" type="text" required placeholder="Ej. Bosch, NGK, LuK" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-sm focus:outline-none focus:border-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slatex-700 mb-1.5">Categoría *</label>
+            <select id="form-category" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-sm focus:outline-none focus:border-brand-500"></select>
+          </div>
+        </div>
+
+        <!-- Proveedor & Código de Barras -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="min-w-0">
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-semibold text-slatex-700">Proveedor (uso interno) *</label>
+              <button id="btn-quick-add-supplier" type="button" class="text-[11px] font-semibold text-brand-700 hover:text-brand-800 inline-flex items-center gap-0.5">
+                <i data-lucide="plus" class="w-3 h-3"></i>
+                <span>Nuevo</span>
+              </button>
+            </div>
+            <div class="relative">
+              <select id="form-supplier" required class="w-full min-w-0 appearance-none h-10 pl-3.5 pr-9 rounded-2xl border border-slatex-200 bg-white text-sm text-slatex-800 focus:outline-none focus:border-brand-500 cursor-pointer">
+                <option value="">Selecciona un proveedor...</option>
+              </select>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slatex-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+          </div>
+
+          <div class="min-w-0">
+            <label class="block text-xs font-semibold text-slatex-700 mb-1.5">Código de Barras (EAN / UPC)</label>
+            <div class="flex items-center gap-2 w-full min-w-0">
+              <input id="form-barcode" type="text" placeholder="Escanea o escribe..." class="min-w-0 flex-1 w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white font-mono text-sm focus:outline-none focus:border-brand-500" />
+              <button id="btn-open-scanner" type="button" title="Escanear código de barras" class="h-10 px-3 rounded-2xl bg-slatex-900 hover:bg-brand-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 leading-none">
+                <i data-lucide="scan-barcode" class="w-4 h-4 shrink-0"></i>
+                <span>Escanear</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Precio de Costo, Precio de Venta & Margen -->
+        <div class="p-4 rounded-2xl bg-brand-50/60 border border-brand-200/80 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-semibold text-slatex-700 mb-1.5">Precio de Costo (MXN) *</label>
+              <input id="form-cost-price" type="number" min="0" step="0.01" required placeholder="Ej. 580" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-sm focus:outline-none focus:border-brand-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slatex-700 mb-1.5">Precio de Venta (MXN) *</label>
+              <input id="form-price" type="number" min="1" step="0.01" required placeholder="Ej. 890" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-sm focus:outline-none focus:border-brand-500" />
+            </div>
+            <div class="h-10 px-3.5 rounded-2xl bg-white border border-brand-200 flex items-center justify-between text-xs">
+              <span class="text-slatex-500 font-medium">Margen:</span>
+              <span id="form-margin-preview" class="font-bold text-emerald-700">$0.00 (0%)</span>
+            </div>
+          </div>
+
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none pt-1">
+            <input id="form-featured" type="checkbox" class="w-4 h-4 accent-brand-600 rounded" />
+            <span class="text-xs font-semibold text-brand-900">Destacar en portada de tienda</span>
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slatex-700 mb-1.5">Descripción técnica</label>
+          <textarea id="form-description" rows="2" placeholder="Especificaciones, material o notas de instalación..." class="w-full p-3.5 rounded-2xl border border-slatex-200 bg-white text-sm focus:outline-none focus:border-brand-500"></textarea>
+        </div>
+
+        <!-- Image Upload / Sample Picker -->
+        <div class="p-4 rounded-2xl bg-slatex-50 border border-slatex-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-bold text-slatex-700">Imagen del producto</label>
+            <label class="cursor-pointer px-3.5 py-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+              <span>Subir archivo</span>
+              <input id="form-image-file" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <img id="form-image-preview" src="" alt="Vista previa" class="w-24 h-18 object-cover rounded-xl border border-slatex-200 bg-white shrink-0" style="height: 72px;" />
+            <div class="flex-1 min-w-0">
+              <p class="text-[11px] text-slatex-500 mb-1.5">O elige una imagen rápida de galería:</p>
+              <div id="form-preset-images" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vehicle Compatibility Builder -->
+        <div class="p-4 rounded-2xl bg-slatex-50 border border-slatex-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold text-slatex-700">Compatibilidad por vehículo (opcional)</label>
+            <span class="text-[11px] text-slatex-400">Para que aparezca en "Búsqueda por auto"</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <input id="form-veh-make" type="text" placeholder="Marca (ej. VW)" class="h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+            <input id="form-veh-model" type="text" placeholder="Modelo (ej. Lupo)" class="h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+            <input id="form-veh-years" type="text" placeholder="Años (ej. 2005-2009)" class="h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+            <input id="form-veh-engine" type="text" placeholder="Motor (ej. 1.6L)" class="h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slatex-200 flex items-center justify-end gap-2.5">
+          <button id="btn-cancel-admin-form" type="button" class="px-4 py-2.5 rounded-full border border-slatex-300 text-slatex-700 hover:bg-slatex-100 text-xs sm:text-sm font-semibold transition-colors">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-xs sm:text-sm font-semibold shadow-sm transition-all">
+            Guardar en catálogo
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Delete Confirmation Modal -->
+  <div id="admin-delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slatex-950/75 backdrop-blur-md">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slatex-200 animate-fade-up text-center">
+      <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <h4 class="text-base font-bold text-slatex-900">¿Eliminar refacción?</h4>
+      <p id="admin-delete-label" class="text-xs sm:text-sm text-slatex-500 mt-1"></p>
+      <div class="mt-5 grid grid-cols-2 gap-2.5">
+        <button id="btn-cancel-delete" type="button" class="px-4 py-2.5 rounded-full border border-slatex-300 text-slatex-700 hover:bg-slatex-100 text-xs font-semibold">
+          Cancelar
+        </button>
+        <button id="btn-confirm-delete" type="button" class="px-4 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin CSV Bulk Import Modal -->
+  <div id="admin-csv-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slatex-950/75 backdrop-blur-md">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slatex-200 animate-fade-up space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Carga masiva</span>
+          <h4 class="text-lg font-extrabold text-slatex-900">Importar productos por CSV</h4>
+        </div>
+        <button id="btn-close-csv" type="button" class="p-2 rounded-full text-slatex-400 hover:text-slatex-700 hover:bg-slatex-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slatex-500">
+        Pega líneas con el formato: <code class="font-mono bg-slatex-100 px-1.5 py-0.5 rounded text-brand-700">N°Parte, Nombre, Marca, Categoría, Precio</code>
+      </p>
+      <textarea id="csv-input-area" rows="5" placeholder="04E905601B, Bujía Iridium VW 1.4 TSI, NGK, Encendido, 920&#10;1J0615301E, Disco Delantero 280mm, Brembo, Frenos, 1650" class="w-full p-3.5 rounded-2xl border border-slatex-200 font-mono text-xs focus:outline-none focus:border-brand-500"></textarea>
+      <div class="flex items-center justify-end gap-2.5">
+        <button id="btn-cancel-csv" type="button" class="px-4 py-2 rounded-full border border-slatex-300 text-slatex-700 text-xs font-semibold">Cancelar</button>
+        <button id="btn-run-csv" type="button" class="px-5 py-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Importar líneas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Price History Modal -->
+  <!-- =========================================================
+       MODAL: ALTA / EDICIÓN DE PROVEEDOR (ADMIN)
+  ========================================================== -->
+  <div id="admin-supplier-modal" class="fixed inset-0 z-[55] hidden items-center justify-center p-4 bg-slatex-950/75 backdrop-blur-md">
+    <div class="bg-white/95 backdrop-blur-2xl rounded-3xl max-w-md w-full p-6 shadow-2xl border border-white/60">
+      <div class="flex items-center justify-between pb-3 border-b border-slatex-200">
+        <div>
+          <h3 id="sup-modal-title" class="text-lg font-extrabold text-slatex-900">Dar de alta proveedor</h3>
+          <p class="text-xs text-slatex-500">Uso interno · No visible para clientes</p>
+        </div>
+        <button id="close-sup-modal" type="button" class="w-8 h-8 rounded-full bg-slatex-100 hover:bg-slatex-200 flex items-center justify-center text-slatex-600">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="admin-supplier-form" class="mt-4 space-y-3.5">
+        <input id="sup-form-orig-name" type="hidden" value="" />
+        <div>
+          <label class="block text-xs font-semibold text-slatex-700 mb-1">Nombre o Razón Social *</label>
+          <input id="sup-form-name" type="text" required placeholder="Ej. Grupo Rolcar Puebla" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-sm focus:outline-none focus:border-brand-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slatex-700 mb-1">Contacto</label>
+            <input id="sup-form-contact" type="text" placeholder="Ej. Carlos Méndez" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-sm focus:outline-none focus:border-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slatex-700 mb-1">Teléfono / WhatsApp</label>
+            <input id="sup-form-phone" type="text" placeholder="Ej. 222 123 4567" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-sm focus:outline-none focus:border-brand-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slatex-700 mb-1">Ciudad / Notas comerciales</label>
+          <input id="sup-form-notes" type="text" placeholder="Ej. Puebla · Entrega 24h · Crédito 15 días" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-sm focus:outline-none focus:border-brand-500" />
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button id="cancel-sup-modal" type="button" class="px-4 py-2 rounded-full border border-slatex-200 text-xs font-semibold text-slatex-600 hover:bg-slatex-50">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-md">
+            Guardar proveedor
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="admin-history-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slatex-950/75 backdrop-blur-md">
+    <div class="bg-white/95 backdrop-blur-xl rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-white/60 animate-fade-up space-y-4">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-slatex-200">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Historial de Precios</span>
+          <h4 id="history-part-title" class="text-base sm:text-lg font-extrabold text-slatex-900 mt-0.5"></h4>
+          <p id="history-part-sub" class="text-xs text-slatex-500 font-mono"></p>
+        </div>
+        <button id="btn-close-history" type="button" class="p-2 rounded-full text-slatex-400 hover:text-slatex-700 hover:bg-slatex-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="history-list" class="max-h-72 overflow-y-auto space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Admin Barcode Viewer Modal -->
+  <div id="admin-barcode-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slatex-950/75 backdrop-blur-md">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slatex-200 animate-fade-up text-center space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Código de Barras</span>
+        <button id="btn-close-barcode" type="button" class="p-1.5 rounded-full text-slatex-400 hover:text-slatex-700 hover:bg-slatex-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div>
+        <h4 id="barcode-part-name" class="text-sm font-bold text-slatex-900"></h4>
+        <p id="barcode-part-number" class="text-xs font-mono text-slatex-500 mt-0.5"></p>
+      </div>
+      <div id="barcode-svg-wrap" class="p-4 rounded-2xl bg-white border border-slatex-200 flex flex-col items-center justify-center"></div>
+      <button id="btn-copy-barcode" type="button" class="w-full py-2.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5">
+        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+        <span>Copiar número</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Admin Barcode Scanner Modal -->
+  <div id="admin-scanner-modal" class="fixed inset-0 z-[55] hidden items-center justify-center p-4 bg-slatex-950/80 backdrop-blur-md">
+    <div class="bg-slatex-900 text-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-white/15 animate-fade-up space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="scan-barcode" class="w-5 h-5 text-brand-400"></i>
+          <h4 class="text-base font-bold">Escáner de Código de Barras</h4>
+        </div>
+        <button id="btn-close-scanner" type="button" class="p-1.5 rounded-full text-slatex-400 hover:text-white hover:bg-white/10">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="relative rounded-2xl overflow-hidden bg-slatex-950 border border-white/10 aspect-video flex items-center justify-center">
+        <video id="scanner-video" class="w-full h-full object-cover hidden" playsinline muted></video>
+        <div id="scanner-fallback" class="p-5 text-center space-y-2">
+          <i data-lucide="camera" class="w-8 h-8 text-brand-400 mx-auto"></i>
+          <p id="scanner-status-text" class="text-xs text-slatex-300">Iniciando cámara para lectura automática...</p>
+        </div>
+        <div class="absolute inset-x-8 top-1/2 -translate-y-1/2 h-0.5 bg-brand-400/80 shadow-[0_0_12px_#a78bfa] pointer-events-none"></div>
+      </div>
+
+      <div class="space-y-2">
+        <label class="block text-[11px] text-slatex-400">O ingresa / dispara con lector USB aquí:</label>
+        <div class="flex gap-2">
+          <input id="scanner-manual-input" type="text" placeholder="Ej. 7501001155612" class="flex-1 h-10 px-3.5 rounded-full bg-slatex-950 border border-white/20 text-white font-mono text-sm focus:outline-none focus:border-brand-400" />
+          <button id="btn-apply-scanned" type="button" class="px-4 h-10 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-semibold">Usar</button>
+        </div>
+        <button id="btn-simulate-scan" type="button" class="w-full py-2 rounded-full bg-white/10 hover:bg-white/15 text-brand-200 text-xs font-semibold transition-colors">
+          Generar / simular código de barras EAN-13
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[60] hidden items-center gap-2.5 px-4 py-3 rounded-full liquid-glass-dark text-white text-sm font-medium">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-brand-300 shrink-0"></i>
+    <span id="toast-message">Acción completada</span>
+  </div>
+
+  <script>
+    const DEFAULT_PARTS = [
+      {
+        id: 'p1',
+        supplier: 'Grupo Rolcar',
+        costPrice: 175,
+        barcode: '7501041155612',
+        priceHistory: [{ date: '2026-10-15', costPrice: 165, price: 250, note: 'Alta inicial' }, { date: '2026-12-01', costPrice: 175, price: 265, note: 'Ajuste proveedor' }],
+        vehicles: [
+          { make: 'Volkswagen', model: 'Golf', years: [2013,2014,2015,2016,2017,2018], engines: ['1.4 TSI'] },
+          { make: 'Volkswagen', model: 'Jetta', years: [2013,2014,2015,2016,2017,2018], engines: ['1.4 TSI'] },
+          { make: 'Volkswagen', model: 'Polo', years: [2013,2014,2015,2016,2017,2018,2019,2020], engines: ['1.6L'] },
+          { make: 'Volkswagen', model: 'Vento', years: [2014,2015,2016,2017,2018,2019,2020], engines: ['1.6L'] },
+          { make: 'SEAT', model: 'Ibiza', years: [2012,2013,2014,2015,2016,2017,2018], engines: ['1.4 TSI', '1.6L'] },
+          { make: 'SEAT', model: 'León', years: [2013,2014,2015,2016,2017,2018], engines: ['1.4 TSI'] }
+        ],
+        image: './assets/part_oil_filter.jpg',
+        partNumber: '04E115561H',
+        oemCodes: ['04E115561T', 'OC 977/1', 'W712/95'],
+        name: 'Filtro de Aceite Original VW / Audi',
+        brand: 'Volkswagen / Mann',
+        category: 'Filtros',
+        price: 265,
+        available: true,
+        featured: true,
+        location: 'Envío nacional o mostrador',
+        compatibility: ['VW Golf / Jetta 1.4 TSI', 'VW Polo / Vento 1.6', 'SEAT Ibiza / León'],
+        description: 'Filtro roscado de alta eficiencia con válvula antirretorno de silicón para intervalos extendidos.'
+      },
+      {
+        id: 'p2',
+        supplier: 'Bosch Pro México',
+        costPrice: 590,
+        barcode: '4047024494107',
+        priceHistory: [{ date: '2026-11-10', costPrice: 590, price: 890, note: 'Alta inicial' }],
+        vehicles: [
+          { make: 'Volkswagen', model: 'Jetta', years: [2011,2012,2013,2014,2015,2016,2017,2018], engines: ['1.4 TSI', '2.0L'] },
+          { make: 'Volkswagen', model: 'Golf', years: [2010,2011,2012,2013,2014,2015,2016,2017,2018], engines: ['1.4 TSI'] },
+          { make: 'Volkswagen', model: 'Beetle', years: [2012,2013,2014,2015,2016,2017,2018], engines: ['2.0L', '2.5L'] },
+          { make: 'Audi', model: 'A3', years: [2010,2011,2012,2013,2014,2015,2016,2017,2018], engines: ['1.4 TFSI', '1.8 TFSI'] }
+        ],
+        image: './assets/part_brake_pads.jpg',
+        partNumber: '0986494104',
+        oemCodes: ['BP1356', '1K0698151F', 'D1107'],
+        name: 'Balatas Delanteras Cerámicas',
+        brand: 'Bosch',
+        category: 'Frenos',
+        price: 890,
+        available: true,
+        featured: true,
+        location: 'Envío nacional o mostrador',
+        compatibility: ['VW Jetta A6 / Golf', 'VW Beetle', 'Audi A3 1.4 / 1.8'],
+        description: 'Compuesto cerámico de bajo polvo y frenado silencioso. Incluye laminillas antivibración.'
+      },
+      {
+        id: 'p3',
+        supplier: 'APSA Autopartes',
+        costPrice: 215,
+        barcode: '0087295127568',
+        priceHistory: [{ date: '2026-11-20', costPrice: 215, price: 340, note: 'Alta inicial' }],
+        vehicles: [
+          { make: 'Nissan', model: 'Tsuru', years: [2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017], engines: ['1.6L'] },
+          { make: 'Nissan', model: 'Sentra', years: [2005,2006,2007,2008,2009,2010,2011,2012], engines: ['2.0L'] },
+          { make: 'Volkswagen', model: 'Lupo', years: [2005,2006,2007,2008,2009], engines: ['1.6L'] },
+          { make: 'Volkswagen', model: 'Pointer', years: [2005,2006,2007,2008,2009], engines: ['1.8L'] },
+          { make: 'Volkswagen', model: 'Gol', years: [2009,2010,2011,2012,2013,2014], engines: ['1.6L'] },
+          { make: 'Honda', model: 'Civic', years: [2006,2007,2008,2009,2010,2011,2012,2013,2014,2015], engines: ['1.8L'] }
+        ],
+        image: './assets/part_spark_plugs.jpg',
+        partNumber: 'BKR6E-11',
+        oemCodes: ['2756', 'FR7DCX+', 'K20PR-U11'],
+        name: 'Bujía de Encendido Níquel (Set 4)',
+        brand: 'NGK',
+        category: 'Encendido',
+        price: 340,
+        available: true,
+        featured: true,
+        location: 'Envío nacional o mostrador',
+        compatibility: ['Nissan Tsuru / Sentra', 'VW Lupo / Pointer / Gol', 'Honda Civic'],
+        description: 'Electrodo central con núcleo de cobre que mejora la disipación térmica y el arranque en frío.'
+      },
+      {
+        id: 'p4',
+        supplier: 'Schaeffler / LuK Centro',
+        costPrice: 1920,
+        barcode: '4005108308405',
+        priceHistory: [{ date: '2026-10-05', costPrice: 1850, price: 2550, note: 'Alta inicial' }, { date: '2026-12-03', costPrice: 1920, price: 2650, note: 'Actualización lista' }],
+        vehicles: [
+          { make: 'Volkswagen', model: 'Lupo', years: [2005,2006,2007,2008,2009], engines: ['1.6L'] },
+          { make: 'Volkswagen', model: 'Polo', years: [2013,2014,2015,2016,2017,2018,2019,2020], engines: ['1.6L'] },
+          { make: 'SEAT', model: 'Ibiza', years: [2008,2009,2010,2011,2012,2013,2014,2015,2016], engines: ['1.6L'] }
+        ],
+        image: './assets/part_clutch_kit.jpg',
+        partNumber: '620308400',
+        oemCodes: ['036141015G', 'KC104', '3000951048'],
+        name: 'Kit de Clutch / Embrague Completo',
+        brand: 'LuK',
+        category: 'Embrague',
+        price: 2650,
+        available: true,
+        featured: false,
+        location: 'Envío nacional o mostrador',
+        compatibility: ['VW Lupo 1.6L', 'VW CrossFox / Polo 1.6', 'SEAT Ibiza 1.6'],
+        description: 'Kit completo de embrague autoajustable calidad equipo original. 200 mm / 28 estrías.'
+      },
+      {
+        id: 'p5',
+        supplier: 'Brembo Distribuidora Puebla',
+        costPrice: 1380,
+        barcode: '8020584099773',
+        priceHistory: [{ date: '2026-11-02', costPrice: 1380, price: 1980, note: 'Alta inicial' }],
+        vehicles: [
+          { make: 'Volkswagen', model: 'Jetta', years: [2011,2012,2013,2014,2015,2016,2017,2018], engines: ['1.4 TSI', '2.0L'] },
+          { make: 'Volkswagen', model: 'Golf', years: [2010,2011,2012,2013,2014,2015,2016,2017,2018], engines: ['1.4 TSI'] },
+          { make: 'SEAT', model: 'León', years: [2013,2014,2015,2016,2017,2018], engines: ['1.4 TSI'] }
+        ],
+        image: './assets/part_brake_discs.jpg',
+        partNumber: '1K0615301AA',
+        oemCodes: ['09.9772.11', 'BD1264', 'DF4464S'],
+        name: 'Disco de Freno Ventilado (Par)',
+        brand: 'Brembo',
+        category: 'Frenos',
+        price: 1980,
+        available: true,
+        featured: false,
+        location: 'Envío nacional o mostrador',
+        compatibility: ['VW Jetta Mk6', 'VW Golf Mk5 / Mk6', 'SEAT León'],
+        description: 'Discos ventilados de 312 mm con recubrimiento UV anticorrosivo para disipación uniforme.'
+      },
+      {
+        id: 'p6',
+        supplier: 'Grupo Rolcar',
+        costPrice: 760,
+        barcode: '0048598071774',
+        priceHistory: [{ date: '2026-11-12', costPrice: 760, price: 1120, note: 'Alta inicial' }],
+        vehicles: [
+          { make: 'Nissan', model: 'Versa', years: [2012,2013,2014,2015,2016,2017,2018,2019], engines: ['1.6L'] },
+          { make: 'Nissan', model: 'March', years: [2012,2013,2014,2015,2016,2017,2018,2019], engines: ['1.6L'] },
+          { make: 'Nissan', model: 'Note', years: [2014,2015,2016,2017,2018,2019], engines: ['1.6L'] }
+        ],
+        image: './assets/part_shock_absorber.jpg',
+        partNumber: '71770',
+        oemCodes: ['37240', 'G25020', '334834'],
+        name: 'Amortiguador Delantero de Gas',
+        brand: 'Monroe',
+        category: 'Suspensión',
+        price: 1120,
+        available: true,
+        featured: false,
+        location: 'Envío nacional o mostrador',
+        compatibility: ['Nissan Versa 2012-2019', 'Nissan March', 'Nissan Note'],
+        description: 'Amortiguador presurizado con nitrógeno para mayor estabilidad y control en curvas.'
+      },
+      {
+        id: 'p7',
+        supplier: 'APSA Autopartes',
+        costPrice: 1290,
+        barcode: '0770075328321',
+        priceHistory: [{ date: '2026-11-18', costPrice: 1290, price: 1840, note: 'Alta inicial' }],
+        vehicles: [
+          { make: 'Chevrolet', model: 'Aveo', years: [2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018], engines: ['1.6L'] },
+          { make: 'Chevrolet', model: 'Cruze', years: [2010,2011,2012,2013,2014,2015,2016], engines: ['1.8L'] }
+        ],
+        image: './assets/part_timing_kit.jpg',
+        partNumber: 'TCKWP328',
+        oemCodes: ['CT1045WP1', '032121011', 'K015565XS'],
+        name: 'Kit Banda de Distribución + Bomba',
+        brand: 'Gates',
+        category: 'Motor',
+        price: 1840,
+        available: true,
+        featured: false,
+        location: 'Envío nacional o mostrador',
+        compatibility: ['Chevrolet Aveo 1.6', 'Pontiac G3', 'Chevrolet Cruze'],
+        description: 'Incluye banda reforzada en HNBR, polea tensora, polea loca y bomba de agua con empaque.'
+      },
+      {
+        id: 'p8',
+        supplier: 'Acumuladores del Oriente',
+        costPrice: 1750,
+        barcode: '7501088476009',
+        priceHistory: [{ date: '2026-12-01', costPrice: 1750, price: 2390, note: 'Alta inicial' }],
+        vehicles: [
+          { make: 'Volkswagen', model: 'Vento', years: [2014,2015,2016,2017,2018,2019,2020], engines: ['1.6L'] },
+          { make: 'Volkswagen', model: 'Jetta', years: [2011,2012,2013,2014,2015,2016,2017,2018], engines: ['1.4 TSI', '2.0L'] },
+          { make: 'Volkswagen', model: 'Golf', years: [2010,2011,2012,2013,2014,2015,2016,2017,2018], engines: ['1.4 TSI'] },
+          { make: 'Chevrolet', model: 'Sonic', years: [2012,2013,2014,2015,2016,2017], engines: ['1.6L', '1.8L'] },
+          { make: 'Chevrolet', model: 'Trax', years: [2013,2014,2015,2016,2017,2018], engines: ['1.8L'] },
+          { make: 'Kia', model: 'Rio', years: [2016,2017,2018,2019,2020,2021], engines: ['1.6L'] }
+        ],
+        image: './assets/part_battery.jpg',
+        partNumber: '47-600',
+        oemCodes: ['LN2-60', 'H5-550', 'BCI-47'],
+        name: 'Batería Automotriz 12V 600 CCA',
+        brand: 'ACDelco',
+        category: 'Eléctrico',
+        price: 2390,
+        available: true,
+        featured: false,
+        location: 'Envío nacional o mostrador',
+        compatibility: ['VW Vento / Jetta / Golf', 'Chevrolet Sonic / Trax', 'Kia Rio'],
+        description: 'Batería libre de mantenimiento con rejilla de calcio-plata y garantía de 36 meses.'
+      },
+      {
+        id: 'p9',
+        supplier: 'Bosch Pro México',
+        costPrice: 190,
+        barcode: '4009026121105',
+        priceHistory: [{ date: '2026-11-25', costPrice: 190, price: 295, note: 'Alta inicial' }],
+        vehicles: [
+          { make: 'Volkswagen', model: 'Jetta', years: [2006,2007,2008,2009,2010,2011,2012,2013,2014], engines: ['2.5L'] },
+          { make: 'Volkswagen', model: 'Passat', years: [2012,2013,2014,2015,2016,2017], engines: ['2.5L'] },
+          { make: 'Volkswagen', model: 'Beetle', years: [2006,2007,2008,2009,2010,2012,2013,2014], engines: ['2.5L'] },
+          { make: 'Audi', model: 'A3', years: [2010,2011,2012,2013,2014,2015], engines: ['2.0 TFSI'] }
+        ],
+        image: './assets/part_oil_filter.jpg',
+        partNumber: 'LX1211',
+        oemCodes: ['C35154', '1K0129620D', 'A3122C'],
+        name: 'Filtro de Aire de Motor',
+        brand: 'Mahle',
+        category: 'Filtros',
+        price: 295,
+        available: true,
+        featured: false,
+        location: 'Envío nacional o mostrador',
+        compatibility: ['VW Jetta / Passat 2.5', 'VW Beetle 2.5', 'Audi A3'],
+        description: 'Medio filtrante plisado de celulosa tratada que retiene hasta 99.5% de partículas.'
+      },
+      {
+        id: 'p10',
+        supplier: 'Bosch Pro México',
+        costPrice: 920,
+        barcode: '4047023905109',
+        priceHistory: [{ date: '2026-11-28', costPrice: 920, price: 1350, note: 'Alta inicial' }],
+        vehicles: [
+          { make: 'Volkswagen', model: 'Lupo', years: [2005,2006,2007,2008,2009], engines: ['1.6L'] },
+          { make: 'Volkswagen', model: 'Pointer', years: [2005,2006,2007,2008,2009], engines: ['1.8L'] },
+          { make: 'Volkswagen', model: 'Gol', years: [2009,2010,2011,2012,2013,2014], engines: ['1.6L'] },
+          { make: 'Volkswagen', model: 'Polo', years: [2013,2014,2015,2016,2017,2018], engines: ['1.6L'] }
+        ],
+        image: './assets/part_spark_plugs.jpg',
+        partNumber: '032905106E',
+        oemCodes: ['UF-277', '0040100018', 'ZS355'],
+        name: 'Bobina de Encendido Tipo Bloque',
+        brand: 'Bosch',
+        category: 'Encendido',
+        price: 1350,
+        available: true,
+        featured: false,
+        location: 'Envío nacional o mostrador',
+        compatibility: ['VW Lupo 1.6L', 'VW Pointer / Gol / CrossFox', 'VW Polo 1.6'],
+        description: 'Módulo de encendido de 4 pines con carcasa sellada de alta resistencia térmica.'
+      },
+      {
+        id: 'p11',
+        supplier: 'Grupo Rolcar',
+        costPrice: 640,
+        barcode: '4013872315098',
+        priceHistory: [{ date: '2026-11-29', costPrice: 640, price: 940, note: 'Alta inicial' }],
+        vehicles: [
+          { make: 'Volkswagen', model: 'Golf', years: [2005,2006,2007,2008,2009], engines: ['2.0L'] },
+          { make: 'Volkswagen', model: 'Jetta', years: [2005,2006,2007,2008,2009,2010], engines: ['2.0L'] }
+        ],
+        image: './assets/part_shock_absorber.jpg',
+        partNumber: '315098',
+        oemCodes: ['1J0413031', 'G35318', '334812'],
+        name: 'Amortiguador Trasero Hidráulico',
+        brand: 'Sachs',
+        category: 'Suspensión',
+        price: 940,
+        available: true,
+        featured: false,
+        location: 'Envío nacional o mostrador',
+        compatibility: ['VW Golf A4', 'VW Jetta A4 / Clásico', 'SEAT León Mk1'],
+        description: 'Diseño bitubo con pistón recubierto de teflón para confort de marcha original.'
+      },
+      {
+        id: 'p12',
+        supplier: 'APSA Autopartes',
+        costPrice: 670,
+        barcode: '4250093412103',
+        priceHistory: [{ date: '2026-12-05', costPrice: 670, price: 980, note: 'Alta inicial' }],
+        vehicles: [
+          { make: 'Volkswagen', model: 'Jetta', years: [2005,2006,2007,2008,2009,2010], engines: ['2.0L'] },
+          { make: 'Volkswagen', model: 'Beetle', years: [2005,2006,2007,2008,2009,2010], engines: ['2.0L'] },
+          { make: 'Volkswagen', model: 'Golf', years: [2005,2006,2007,2008,2009], engines: ['2.0L'] }
+        ],
+        image: './assets/part_timing_kit.jpg',
+        partNumber: '06A121012G',
+        oemCodes: ['PA870', 'WP-9160', 'P572'],
+        name: 'Bomba de Agua Impulsor Metálico',
+        brand: 'HEPU',
+        category: 'Motor',
+        price: 980,
+        available: true,
+        featured: false,
+        location: 'Envío nacional o mostrador',
+        compatibility: ['VW Jetta A4 2.0', 'VW Beetle 2.0', 'VW Golf A4 2.0'],
+        description: 'Impulsor de bronce/metal fundido que evita fracturas por temperatura. Incluye liga.'
+      }
+    ];
+
+    const PRESET_IMAGES = [
+      { label: 'Filtro', src: './assets/part_oil_filter.jpg' },
+      { label: 'Balatas', src: './assets/part_brake_pads.jpg' },
+      { label: 'Bujías', src: './assets/part_spark_plugs.jpg' },
+      { label: 'Clutch', src: './assets/part_clutch_kit.jpg' },
+      { label: 'Discos', src: './assets/part_brake_discs.jpg' },
+      { label: 'Amortiguador', src: './assets/part_shock_absorber.jpg' },
+      { label: 'Banda/Bomba', src: './assets/part_timing_kit.jpg' },
+      { label: 'Batería', src: './assets/part_battery.jpg' }
+    ];
+
+    let PARTS = JSON.parse(JSON.stringify(DEFAULT_PARTS));
+    try {
+      const savedParts = localStorage.getItem('victoria_parts_v1');
+      if (savedParts) {
+        const parsed = JSON.parse(savedParts);
+        if (Array.isArray(parsed) && parsed.length > 0) PARTS = parsed;
+      }
+    } catch (_) {}
+
+    function saveParts() {
+      try {
+        localStorage.setItem('victoria_parts_v1', JSON.stringify(PARTS));
+      } catch (_) {}
+    }
+
+    const CATEGORIES = ['Todas', 'Motor', 'Frenos', 'Suspensión', 'Encendido', 'Filtros', 'Embrague', 'Eléctrico'];
+
+    // Dynamic Rotating Phrases
+    const HERO_PHRASES = [
+      'con envío nacional',
+      'de calidad OEM',
+      'con garantía',
+      'por N° de parte',
+      'al mejor precio'
+    ];
+    let heroPhraseIndex = 0;
+
+    function startDynamicHeroText() {
+      const el = document.getElementById('dynamic-hero-text');
+      if (!el) return;
+      clearInterval(window.__heroTextTimer);
+      window.__heroTextTimer = setInterval(() => {
+        heroPhraseIndex = (heroPhraseIndex + 1) % HERO_PHRASES.length;
+        el.classList.remove('dynamic-word-in');
+        void el.offsetWidth;
+        el.textContent = HERO_PHRASES[heroPhraseIndex];
+        el.classList.add('dynamic-word-in');
+      }, 2600);
+    }
+
+    const state = {
+      search: '',
+      category: 'Todas',
+      sort: 'featured',
+      vehicle: { make: '', model: '', year: '', engine: '' },
+      cart: {},
+    };
+
+    try {
+      const savedCart = localStorage.getItem('refaccionaria_cart_v1');
+      if (savedCart) state.cart = JSON.parse(savedCart) || {};
+    } catch (_) {}
+
+    function saveCart() {
+      try {
+        localStorage.setItem('refaccionaria_cart_v1', JSON.stringify(state.cart));
+      } catch (_) {}
+    }
+
+    const formatMXN = (val) => '$' + val.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2500);
+    }
+
+    function copyPartNumber(code, customMsg) {
+      const msg = customMsg || `Código ${code} copiado`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(() => {
+          showToast(msg);
+        }).catch(() => fallbackCopy(code, msg));
+      } else {
+        fallbackCopy(code, msg);
+      }
+    }
+
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg || `Código ${text} copiado`);
+      } catch (_) {
+        showToast('No se pudo copiar');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function getAvailabilityBadge(available) {
+      if (available) {
+        return {
+          label: 'Disponible',
+          classes: 'bg-emerald-50/90 text-emerald-700 border-emerald-200/80',
+          dot: 'bg-emerald-500 animate-pulse',
+          cardRing: 'hover:border-brand-300/80'
+        };
+      }
+      return {
+        label: 'Bajo pedido',
+        classes: 'bg-slatex-100/90 text-slatex-500 border-slatex-200',
+        dot: 'bg-slatex-400',
+        cardRing: 'opacity-90'
+      };
+    }
+
+    function getFilteredParts() {
+      const q = state.search.trim().toLowerCase();
+      const { make, model, year, engine } = state.vehicle;
+      let list = PARTS.filter((p) => {
+        if (state.category !== 'Todas' && p.category !== state.category) return false;
+        if (make || model || year || engine) {
+          const matchesVeh = (p.vehicles || []).some((v) => {
+            if (make && v.make !== make) return false;
+            if (model && v.model !== model) return false;
+            if (year && !v.years.includes(Number(year))) return false;
+            if (engine && !v.engines.includes(engine)) return false;
+            return true;
+          });
+          if (!matchesVeh) return false;
+        }
+        if (!q) return true;
+        const haystack = [
+          p.partNumber,
+          ...p.oemCodes,
+          p.name,
+          p.brand,
+          p.category,
+          ...p.compatibility
+        ].join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+
+      list.sort((a, b) => {
+        if (state.sort === 'featured') {
+          if (b.featured !== a.featured) return b.featured ? 1 : -1;
+          return 0;
+        }
+        if (state.sort === 'price-asc') return a.price - b.price;
+        if (state.sort === 'price-desc') return b.price - a.price;
+        if (state.sort === 'name-asc') return a.name.localeCompare(b.name, 'es');
+        return 0;
+      });
+
+      return list;
+    }
+
+
+
+    function renderFeatured() {
+      const section = document.getElementById('featured-stock-section');
+      const grid = document.getElementById('featured-grid');
+      const isFiltering = state.search.trim() !== '' || state.category !== 'Todas' || Boolean(state.vehicle.make);
+
+      if (isFiltering) {
+        section.classList.add('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+
+      const featured = PARTS.filter((p) => p.featured && p.available).slice(0, 3);
+      grid.innerHTML = featured.map((p) => {
+        return `
+          <div data-detail="${p.id}" class="detail-card cursor-pointer group bg-gradient-to-br from-slatex-900 via-[#251b3f] to-slatex-950 text-white rounded-3xl p-5 border border-white/15 shadow-lg hover:shadow-2xl hover:border-brand-400/50 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-brand-300">${p.category}</span>
+                <button type="button" data-copy="${p.partNumber}" class="copy-code-btn inline-flex items-center gap-1 font-mono text-[11px] px-2.5 py-1 rounded-full liquid-pill hover:bg-brand-600/50 text-brand-200 transition-colors" title="Copiar N° de parte">
+                  ${p.partNumber}
+                  <i data-lucide="copy" class="w-3 h-3"></i>
+                </button>
+              </div>
+
+              <div class="mt-4 overflow-hidden rounded-2xl bg-slatex-100 aspect-[4/3] ring-1 ring-white/10">
+                <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+              </div>
+
+              <div class="mt-4 min-w-0">
+                <p class="text-[11px] font-semibold text-brand-300 uppercase tracking-wider">${p.brand}</p>
+                <h4 class="text-sm sm:text-base font-bold text-white leading-snug mt-0.5 line-clamp-2">${p.name}</h4>
+              </div>
+            </div>
+
+            <div class="mt-5 pt-3.5 border-t border-white/10 flex items-center justify-between gap-3">
+              <span class="text-lg font-extrabold text-white">${formatMXN(p.price)}</span>
+              <button type="button" data-add="${p.id}" class="add-cart-btn px-4 py-1.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-xs font-semibold transition-all inline-flex items-center gap-1 shadow-sm">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                Agregar
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCatalog() {
+      const list = getFilteredParts();
+      const grid = document.getElementById('catalog-grid');
+      const empty = document.getElementById('empty-state');
+      const summary = document.getElementById('results-summary');
+      const resetBtn = document.getElementById('btn-reset-filters');
+
+      const { make, model, year, engine } = state.vehicle;
+      const hasVehicle = Boolean(make || model || year || engine);
+      const hasFilters = state.search.trim() !== '' || state.category !== 'Todas' || hasVehicle;
+      resetBtn.classList.toggle('hidden', !hasFilters);
+
+      const vehParts = [make, model, year, engine].filter(Boolean);
+      const vehSuffix = vehParts.length ? ` para <strong class="text-brand-700">${vehParts.join(' ')}</strong>` : '';
+      summary.innerHTML = `<strong class="text-slatex-800">${list.length}</strong> ${list.length === 1 ? 'refacción' : 'refacciones'}${vehSuffix}`;
+
+      if (list.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map((p) => {
+        const inCartQty = state.cart[p.id] || 0;
+
+        return `
+          <article data-detail="${p.id}" class="detail-card cursor-pointer group liquid-glass-light rounded-3xl hover:border-brand-300/80 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl flex flex-col justify-between overflow-hidden">
+            <div>
+              <div class="relative bg-slatex-100 aspect-[4/3] overflow-hidden m-2.5 rounded-2xl">
+                <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/85 backdrop-blur-md text-slatex-700 border border-white shadow-sm">
+                  ${p.category}
+                </span>
+                <button type="button" data-copy="${p.partNumber}" class="copy-code-btn absolute top-2.5 right-2.5 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-brand-800 bg-white/90 backdrop-blur-md hover:bg-brand-50 px-2.5 py-0.5 rounded-full shadow-sm border border-white transition-colors" title="Copiar N° de parte">
+                  ${p.partNumber}
+                  <i data-lucide="copy" class="w-3 h-3"></i>
+                </button>
+              </div>
+
+              <div class="px-5 pt-2 pb-0">
+                <p class="text-[11px] font-semibold text-brand-700 uppercase tracking-wider">${p.brand}</p>
+                <h4 class="text-sm font-bold text-slatex-900 leading-snug line-clamp-2 mt-0.5">${p.name}</h4>
+                <p class="mt-1.5 text-xs text-slatex-500 line-clamp-1">
+                  ${p.compatibility[0]}${p.compatibility.length > 1 ? ` +${p.compatibility.length - 1}` : ''}
+                </p>
+              </div>
+            </div>
+
+            <div class="mx-5 my-4 pt-3.5 border-t border-slatex-200/70 flex items-center justify-between gap-2">
+              <span class="text-base font-extrabold text-slatex-900">${formatMXN(p.price)}</span>
+              <button type="button" data-add="${p.id}" class="add-cart-btn px-4 py-1.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-xs font-semibold transition-all inline-flex items-center gap-1 shadow-sm">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                ${inCartQty > 0 ? `(${inCartQty})` : 'Agregar'}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    function renderCart() {
+      const entries = Object.entries(state.cart).filter(([, qty]) => qty > 0);
+      const totalCount = entries.reduce((acc, [, qty]) => acc + qty, 0);
+      document.getElementById('cart-badge').textContent = totalCount;
+
+      const container = document.getElementById('cart-items-container');
+      const footer = document.getElementById('cart-footer');
+
+      if (entries.length === 0) {
+        footer.classList.add('hidden');
+        container.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-12 px-4">
+            <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mb-3">
+              <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+            </div>
+            <h4 class="text-sm font-bold text-slatex-900">Tu lista está vacía</h4>
+            <p class="text-xs text-slatex-500 mt-1 max-w-xs">
+              Agrega refacciones disponibles para armar tu cotización.
+            </p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      footer.classList.remove('hidden');
+      let subtotal = 0;
+
+      container.innerHTML = entries.map(([id, qty]) => {
+        const part = PARTS.find((p) => p.id === id);
+        if (!part) return '';
+        const lineTotal = part.price * qty;
+        subtotal += lineTotal;
+        return `
+          <div class="p-3.5 rounded-2xl border border-slatex-200 bg-white flex items-start justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <span class="font-mono text-[11px] font-bold text-brand-700">${part.partNumber}</span>
+              <h5 class="text-sm font-bold text-slatex-900 leading-snug truncate">${part.name}</h5>
+              <p class="text-xs text-slatex-500 mt-0.5">${formatMXN(part.price)} c/u</p>
+              <div class="mt-2.5 flex items-center gap-2">
+                <button type="button" data-cart-dec="${part.id}" class="cart-dec-btn w-7 h-7 rounded-full bg-slatex-100 hover:bg-slatex-200 text-slatex-700 font-bold flex items-center justify-center">-</button>
+                <span class="text-sm font-bold text-slatex-900 w-6 text-center">${qty}</span>
+                <button type="button" data-cart-inc="${part.id}" class="cart-inc-btn w-7 h-7 rounded-full bg-slatex-100 hover:bg-slatex-200 text-slatex-700 font-bold flex items-center justify-center">+</button>
+                <button type="button" data-cart-del="${part.id}" class="cart-del-btn ml-2 text-xs text-rose-600 hover:text-rose-700 font-medium">Quitar</button>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-sm font-extrabold text-slatex-900">${formatMXN(lineTotal)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const iva = subtotal * 0.16;
+      const total = subtotal + iva;
+      document.getElementById('cart-subtotal').textContent = formatMXN(subtotal);
+      document.getElementById('cart-iva').textContent = formatMXN(iva);
+      document.getElementById('cart-total').textContent = formatMXN(total);
+
+      lucide.createIcons();
+    }
+
+    function openDetailModal(partId) {
+      const p = PARTS.find((item) => item.id === partId);
+      if (!p) return;
+      const modal = document.getElementById('detail-modal');
+      const body = document.getElementById('detail-modal-body');
+
+      body.innerHTML = `
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-700">${p.brand} · ${p.category}</span>
+            <h3 class="text-lg font-extrabold text-slatex-900 leading-tight mt-0.5">${p.name}</h3>
+          </div>
+          <button id="btn-close-detail" type="button" class="p-2 rounded-full text-slatex-400 hover:text-slatex-700 hover:bg-slatex-100 transition-colors shrink-0">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="mt-4 overflow-hidden rounded-2xl bg-slatex-100 aspect-[16/9] border border-slatex-200/80">
+          <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover" />
+        </div>
+
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-2xl bg-slatex-100/80 border border-slatex-200/80 flex items-center justify-between gap-2">
+            <div>
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-slatex-500">Número de Parte</span>
+              <span class="font-mono text-sm font-bold text-brand-800">${p.partNumber}</span>
+            </div>
+            <button type="button" data-copy="${p.partNumber}" class="copy-code-btn px-3 py-1.5 rounded-full bg-white border border-slatex-200 hover:border-brand-400 text-xs font-semibold text-slatex-700 inline-flex items-center gap-1">
+              <i data-lucide="copy" class="w-3 h-3"></i>
+              Copiar
+            </button>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-slatex-100/80 border border-slatex-200/80 flex items-center justify-between">
+            <div>
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-slatex-500">Entrega</span>
+              <span class="mt-0.5 text-xs font-bold text-slatex-900 block">${p.location}</span>
+            </div>
+            <i data-lucide="truck" class="w-4 h-4 text-brand-600 shrink-0"></i>
+          </div>
+        </div>
+
+        <div class="mt-5 space-y-4">
+          <p class="text-sm text-slatex-600 leading-relaxed">${p.description}</p>
+
+          <div>
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slatex-400 mb-2">Códigos OEM equivalentes</h4>
+            <div class="flex flex-wrap gap-1.5">
+              ${p.oemCodes.map((code) => `
+                <button type="button" data-copy="${code}" class="copy-code-btn font-mono text-xs px-3 py-1 rounded-full bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 inline-flex items-center gap-1 transition-colors">
+                  ${code}
+                  <i data-lucide="copy" class="w-3 h-3 opacity-70"></i>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div>
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slatex-400 mb-2">Compatibilidad</h4>
+            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs sm:text-sm text-slatex-700">
+              ${p.compatibility.map((car) => `
+                <li class="flex items-center gap-2">
+                  <i data-lucide="check" class="w-4 h-4 text-brand-600 shrink-0"></i>
+                  <span>${car}</span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slatex-200 flex flex-wrap items-center justify-between gap-4">
+          <span class="text-2xl font-extrabold text-slatex-900">${formatMXN(p.price)}</span>
+          ${p.available ? `
+            <button type="button" id="modal-add-btn" data-add="${p.id}" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-sm font-semibold shadow-sm transition-all inline-flex items-center gap-2">
+              <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+              Agregar al pedido
+            </button>
+          ` : `
+            <span class="text-xs font-medium text-slatex-600 bg-slatex-100 px-4 py-2 rounded-full border border-slatex-200">
+              Disponible bajo pedido (24-48 hrs)
+            </span>
+          `}
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+
+      document.getElementById('btn-close-detail').addEventListener('click', closeDetailModal);
+      const modalAddBtn = document.getElementById('modal-add-btn');
+      if (modalAddBtn) {
+        modalAddBtn.addEventListener('click', () => {
+          addToCart(p.id);
+          closeDetailModal();
+        });
+      }
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function addToCart(partId) {
+      const part = PARTS.find((p) => p.id === partId);
+      if (!part || !part.available) return;
+      const current = state.cart[partId] || 0;
+      state.cart[partId] = current + 1;
+      saveCart();
+      renderCart();
+      renderCatalog();
+      showToast(`Agregado: ${part.partNumber}`);
+    }
+
+    function openCart() {
+      document.getElementById('cart-drawer').classList.remove('hidden');
+      renderCart();
+    }
+
+    function closeCart() {
+      document.getElementById('cart-drawer').classList.add('hidden');
+    }
+
+    function syncAll() {
+      renderFeatured();
+      renderCatalog();
+      renderCart();
+      lucide.createIcons();
+    }
+
+    const searchInput = document.getElementById('search-input');
+    const clearSearchBtn = document.getElementById('btn-clear-search');
+
+    searchInput.addEventListener('input', (e) => {
+      state.search = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', state.search.length === 0);
+      renderFeatured();
+      renderCatalog();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      state.search = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderFeatured();
+      renderCatalog();
+      searchInput.focus();
+    });
+
+    document.getElementById('btn-search-submit').addEventListener('click', () => {
+      state.search = searchInput.value;
+      renderFeatured();
+      renderCatalog();
+      document.getElementById('catalog-grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    // --- Cascading Vehicle Selector (Marca -> Modelo -> Año -> Motor) ---
+    const vehMakeEl = document.getElementById('veh-make');
+    const vehModelEl = document.getElementById('veh-model');
+    const vehYearEl = document.getElementById('veh-year');
+    const vehEngineEl = document.getElementById('veh-engine');
+    const clearVehBtn = document.getElementById('btn-clear-vehicle');
+
+    function getAllVehicleEntries() {
+      return PARTS.flatMap((p) => p.vehicles || []);
+    }
+
+    function populateMakes() {
+      const makes = [...new Set(getAllVehicleEntries().map((v) => v.make))].sort((a, b) => a.localeCompare(b, 'es'));
+      vehMakeEl.innerHTML = '<option value="">1. Marca</option>' + makes.map((m) => `<option value="${m}">${m}</option>`).join('');
+    }
+
+    function populateModels(make) {
+      if (!make) {
+        vehModelEl.innerHTML = '<option value="">2. Modelo</option>';
+        vehModelEl.disabled = true;
+        return;
+      }
+      const models = [...new Set(getAllVehicleEntries().filter((v) => v.make === make).map((v) => v.model))].sort((a, b) => a.localeCompare(b, 'es'));
+      vehModelEl.innerHTML = '<option value="">2. Modelo</option>' + models.map((m) => `<option value="${m}">${m}</option>`).join('');
+      vehModelEl.disabled = false;
+    }
+
+    function populateYears(make, model) {
+      if (!make || !model) {
+        vehYearEl.innerHTML = '<option value="">3. Año</option>';
+        vehYearEl.disabled = true;
+        return;
+      }
+      const years = [...new Set(
+        getAllVehicleEntries()
+          .filter((v) => v.make === make && v.model === model)
+          .flatMap((v) => v.years)
+      )].sort((a, b) => b - a);
+      vehYearEl.innerHTML = '<option value="">3. Año</option>' + years.map((y) => `<option value="${y}">${y}</option>`).join('');
+      vehYearEl.disabled = false;
+    }
+
+    function populateEngines(make, model, year) {
+      if (!make || !model || !year) {
+        vehEngineEl.innerHTML = '<option value="">4. Motor</option>';
+        vehEngineEl.disabled = true;
+        return;
+      }
+      const yNum = Number(year);
+      const engines = [...new Set(
+        getAllVehicleEntries()
+          .filter((v) => v.make === make && v.model === model && v.years.includes(yNum))
+          .flatMap((v) => v.engines)
+      )].sort((a, b) => a.localeCompare(b, 'es'));
+      vehEngineEl.innerHTML = '<option value="">4. Motor</option>' + engines.map((e) => `<option value="${e}">${e}</option>`).join('');
+      vehEngineEl.disabled = false;
+    }
+
+    vehMakeEl.addEventListener('change', (e) => {
+      state.vehicle = { make: e.target.value, model: '', year: '', engine: '' };
+      populateModels(state.vehicle.make);
+      populateYears('', '');
+      populateEngines('', '', '');
+      clearVehBtn.classList.toggle('hidden', !state.vehicle.make);
+      renderFeatured();
+      renderCatalog();
+    });
+
+    vehModelEl.addEventListener('change', (e) => {
+      state.vehicle.model = e.target.value;
+      state.vehicle.year = '';
+      state.vehicle.engine = '';
+      populateYears(state.vehicle.make, state.vehicle.model);
+      populateEngines('', '', '');
+      renderFeatured();
+      renderCatalog();
+    });
+
+    vehYearEl.addEventListener('change', (e) => {
+      state.vehicle.year = e.target.value;
+      state.vehicle.engine = '';
+      populateEngines(state.vehicle.make, state.vehicle.model, state.vehicle.year);
+      renderFeatured();
+      renderCatalog();
+    });
+
+    vehEngineEl.addEventListener('change', (e) => {
+      state.vehicle.engine = e.target.value;
+      renderFeatured();
+      renderCatalog();
+      if (state.vehicle.engine) {
+        document.getElementById('catalog-grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+
+    function clearVehicleSelection() {
+      state.vehicle = { make: '', model: '', year: '', engine: '' };
+      vehMakeEl.value = '';
+      populateModels('');
+      populateYears('', '');
+      populateEngines('', '', '');
+      clearVehBtn.classList.add('hidden');
+    }
+
+    clearVehBtn.addEventListener('click', () => {
+      clearVehicleSelection();
+      renderFeatured();
+      renderCatalog();
+    });
+
+    populateMakes();
+
+
+
+
+
+    document.getElementById('sort-select').addEventListener('change', (e) => {
+      state.sort = e.target.value;
+      renderCatalog();
+    });
+
+    function resetAllFilters() {
+      state.search = '';
+      state.category = 'Todas';
+      state.sort = 'featured';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      clearVehicleSelection();
+      document.getElementById('sort-select').value = 'featured';
+      syncAll();
+    }
+
+    document.getElementById('btn-reset-filters').addEventListener('click', resetAllFilters);
+    document.getElementById('btn-empty-reset').addEventListener('click', resetAllFilters);
+
+    document.addEventListener('click', (e) => {
+      const copyBtn = e.target.closest('.copy-code-btn');
+      if (copyBtn) {
+        copyPartNumber(copyBtn.getAttribute('data-copy'));
+        return;
+      }
+      const socialBtn = e.target.closest('.social-btn');
+      if (socialBtn) {
+        const net = socialBtn.getAttribute('data-social');
+        const info = socialBtn.getAttribute('data-social-info');
+        if (net === 'WhatsApp') {
+          copyPartNumber(info, `WhatsApp ${info} copiado`);
+        } else {
+          showToast(`${net}: ${info}`);
+        }
+        return;
+      }
+      const addBtn = e.target.closest('.add-cart-btn');
+      if (addBtn) {
+        addToCart(addBtn.getAttribute('data-add'));
+        return;
+      }
+      const detailCard = e.target.closest('.detail-card, .detail-btn');
+      if (detailCard) {
+        openDetailModal(detailCard.getAttribute('data-detail'));
+        return;
+      }
+    });
+
+    document.getElementById('btn-open-cart').addEventListener('click', openCart);
+    document.getElementById('btn-close-cart').addEventListener('click', closeCart);
+    document.getElementById('cart-backdrop').addEventListener('click', closeCart);
+
+    document.getElementById('cart-items-container').addEventListener('click', (e) => {
+      const inc = e.target.closest('.cart-inc-btn');
+      if (inc) {
+        addToCart(inc.getAttribute('data-cart-inc'));
+        return;
+      }
+      const dec = e.target.closest('.cart-dec-btn');
+      if (dec) {
+        const id = dec.getAttribute('data-cart-dec');
+        if ((state.cart[id] || 0) > 1) {
+          state.cart[id] -= 1;
+        } else {
+          delete state.cart[id];
+        }
+        saveCart();
+        renderCart();
+        renderCatalog();
+        return;
+      }
+      const del = e.target.closest('.cart-del-btn');
+      if (del) {
+        delete state.cart[del.getAttribute('data-cart-del')];
+        saveCart();
+        renderCart();
+        renderCatalog();
+      }
+    });
+
+    document.getElementById('btn-clear-cart').addEventListener('click', () => {
+      state.cart = {};
+      saveCart();
+      renderCart();
+      renderCatalog();
+      showToast('Lista vaciada');
+    });
+
+    document.getElementById('btn-confirm-quote').addEventListener('click', () => {
+      const folio = 'VM-' + Math.floor(100000 + Math.random() * 900000);
+      showToast(`Folio ${folio} generado para mostrador`);
+    });
+
+    document.getElementById('detail-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'detail-modal') closeDetailModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeDetailModal();
+        closeCart();
+      }
+    });
+
+    // --- Morphing Header on Scroll ---
+    const headerWrap = document.getElementById('header-wrap');
+    const mainHeader = document.getElementById('main-header');
+
+    const heroSectionEl = document.querySelector('#client-view > section');
+    const heroCarImg = document.getElementById('hero-car-img');
+    let pointerOffsetX = 0;
+    let pointerOffsetY = 0;
+
+    function updateHeroCarTransform() {
+      if (!heroCarImg) return;
+      const p = Math.min(Math.max(window.scrollY / 420, 0), 1);
+      const tx = (p * -10) + pointerOffsetX;
+      const ty = 16 + (p * 24) + pointerOffsetY;
+      const sc = 1 + (p * 0.05);
+      const blurPx = p * 11;
+      const fadeOpacity = Math.max(0.06, 0.58 * (1 - p * 0.9));
+      heroCarImg.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
+      heroCarImg.style.opacity = String(fadeOpacity.toFixed(2));
+      heroCarImg.style.filter = `blur(${blurPx.toFixed(1)}px)`;
+    }
+
+    if (heroSectionEl) {
+      heroSectionEl.addEventListener('mousemove', (e) => {
+        const rect = heroSectionEl.getBoundingClientRect();
+        const nx = ((e.clientX - rect.left) / rect.width) - 0.5;
+        const ny = ((e.clientY - rect.top) / rect.height) - 0.5;
+        pointerOffsetX = nx * -6;
+        pointerOffsetY = ny * -4;
+        requestAnimationFrame(updateHeroCarTransform);
+      }, { passive: true });
+      heroSectionEl.addEventListener('mouseleave', () => {
+        pointerOffsetX = 0;
+        pointerOffsetY = 0;
+        requestAnimationFrame(updateHeroCarTransform);
+      });
+    }
+
+    function updateHeaderOnScroll() {
+      const scrolled = window.scrollY > 20;
+      requestAnimationFrame(updateHeroCarTransform);
+      mainHeader.classList.toggle('is-floating', scrolled);
+      if (scrolled) {
+        headerWrap.classList.remove('px-0', 'sm:px-4');
+        headerWrap.classList.add('px-3', 'sm:px-6');
+        mainHeader.classList.remove('border-t-0');
+      } else {
+        headerWrap.classList.remove('px-3', 'sm:px-6');
+        headerWrap.classList.add('px-0', 'sm:px-4');
+        mainHeader.classList.add('border-t-0');
+      }
+    }
+
+    window.addEventListener('scroll', updateHeaderOnScroll, { passive: true });
+    updateHeaderOnScroll();
+
+    // --- View Switcher (Tienda vs Admin) ---
+    let currentView = 'client';
+    const clientViewEl = document.getElementById('client-view');
+    const adminViewEl = document.getElementById('admin-view');
+    const btnViewClient = document.getElementById('btn-view-client');
+    const btnViewAdmin = document.getElementById('btn-view-admin');
+    const btnOpenCart = document.getElementById('btn-open-cart');
+
+    function setView(view) {
+      currentView = view;
+      const isAdmin = view === 'admin';
+      clientViewEl.classList.toggle('hidden', isAdmin);
+      adminViewEl.classList.toggle('hidden', !isAdmin);
+      btnOpenCart.classList.toggle('hidden', isAdmin);
+
+      if (isAdmin) {
+        btnViewAdmin.classList.add('bg-white', 'text-slatex-900', 'shadow-sm');
+        btnViewAdmin.classList.remove('text-slatex-300', 'hover:text-white');
+        btnViewClient.classList.remove('bg-white', 'text-slatex-900', 'shadow-sm');
+        btnViewClient.classList.add('text-slatex-300', 'hover:text-white');
+        renderAdmin();
+      } else {
+        btnViewClient.classList.add('bg-white', 'text-slatex-900', 'shadow-sm');
+        btnViewClient.classList.remove('text-slatex-300', 'hover:text-white');
+        btnViewAdmin.classList.remove('bg-white', 'text-slatex-900', 'shadow-sm');
+        btnViewAdmin.classList.add('text-slatex-300', 'hover:text-white');
+        populateMakes();
+        syncAll();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    btnViewClient.addEventListener('click', () => setView('client'));
+    btnViewAdmin.addEventListener('click', () => setView('admin'));
+
+    // --- Admin Panel Logic (Proveedores, Costo/Venta Historial & Código de Barras) ---
+    let adminSearch = '';
+    let adminCat = 'Todas';
+    let adminSupplierFilter = 'Todos';
+    let pendingDeleteId = null;
+    let formSelectedImage = PRESET_IMAGES[0].src;
+    function loadSuppliers() {
+      const map = new Map();
+      try {
+        const rawV1 = localStorage.getItem('victoria_suppliers_v1');
+        if (rawV1) {
+          const parsedV1 = JSON.parse(rawV1);
+          if (Array.isArray(parsedV1)) {
+            parsedV1.forEach((s) => {
+              if (typeof s === 'string' && s.trim()) {
+                map.set(s.trim(), { name: s.trim(), contact: '', phone: '', notes: '' });
+              }
+            });
+          }
+        }
+        const rawV2 = localStorage.getItem('victoria_suppliers_v2');
+        if (rawV2) {
+          const parsedV2 = JSON.parse(rawV2);
+          if (Array.isArray(parsedV2)) {
+            parsedV2.forEach((obj) => {
+              if (obj && obj.name) map.set(obj.name.trim(), obj);
+            });
+          }
+        }
+      } catch (_) {}
+      return Array.from(map.values());
+    }
+
+    let customSuppliers = loadSuppliers();
+
+    function saveSuppliers() {
+      try {
+        localStorage.setItem('victoria_suppliers_v2', JSON.stringify(customSuppliers));
+      } catch (_) {}
+    }
+
+    function getAllSupplierRecords() {
+      const map = new Map();
+      customSuppliers.forEach((s) => {
+        if (s && s.name) map.set(s.name, s);
+      });
+      PARTS.forEach((p) => {
+        if (p.supplier && !map.has(p.supplier)) {
+          map.set(p.supplier, { name: p.supplier, contact: '', phone: '', notes: '' });
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    }
+
+    function getAllSuppliers() {
+      return getAllSupplierRecords().map((s) => s.name);
+    }
+
+    function renderSuppliers() {
+      const records = getAllSupplierRecords();
+      const container = document.getElementById('admin-suppliers-list');
+      const supSelect = document.getElementById('form-supplier');
+      if (supSelect) {
+        const currentVal = supSelect.value;
+        supSelect.innerHTML = '<option value="">Selecciona un proveedor...</option>' +
+          records.map((sup) => `<option value="${sup.name}">${sup.name}</option>`).join('');
+        if (currentVal && records.some((s) => s.name === currentVal)) {
+          supSelect.value = currentVal;
+        }
+      }
+
+      const allActive = adminSupplierFilter === 'Todos';
+      const chips = [
+        `<button type="button" data-sup="Todos" class="sup-filter-btn px-3.5 py-2 rounded-2xl text-xs font-semibold transition-all ${
+          allActive ? 'bg-brand-600 text-white shadow-sm' : 'bg-white/85 text-slatex-600 border border-slatex-200 hover:border-brand-300'
+        }">Todos (${PARTS.length})</button>`
+      ];
+
+      records.forEach((sup) => {
+        const count = PARTS.filter((p) => p.supplier === sup.name).length;
+        const active = adminSupplierFilter === sup.name;
+        const subMeta = [sup.contact, sup.phone].filter(Boolean).join(' · ');
+        chips.push(`
+          <div class="inline-flex items-center rounded-2xl border transition-all ${
+            active ? 'bg-brand-600 text-white border-brand-600 shadow-sm' : 'bg-white/85 text-slatex-700 border-slatex-200 hover:border-brand-300'
+          }">
+            <button type="button" data-sup="${sup.name}" class="sup-filter-btn px-3 py-1.5 text-left inline-flex items-center gap-2">
+              <div>
+                <div class="text-xs font-semibold leading-tight flex items-center gap-1.5">
+                  <span>${sup.name}</span>
+                  <span class="text-[10px] px-1.5 py-0.2 rounded-full ${active ? 'bg-white/20 text-white' : 'bg-slatex-100 text-slatex-500'}">${count}</span>
+                </div>
+                ${subMeta ? `<div class="text-[10px] ${active ? 'text-brand-100' : 'text-slatex-400'}">${subMeta}</div>` : ''}
+              </div>
+            </button>
+            <button type="button" data-edit-sup="${sup.name}" title="Editar proveedor" class="pr-2.5 pl-1 py-1.5 ${active ? 'text-white/80 hover:text-white' : 'text-slatex-400 hover:text-brand-600'}">
+              <i data-lucide="pencil" class="w-3 h-3"></i>
+            </button>
+          </div>
+        `);
+      });
+
+      container.innerHTML = chips.join('');
+      lucide.createIcons();
+    }
+
+    function openSupplierModal(editName = '') {
+      const m = document.getElementById('admin-supplier-modal');
+      const existing = editName ? getAllSupplierRecords().find((s) => s.name === editName) : null;
+      document.getElementById('sup-modal-title').textContent = existing ? 'Editar proveedor' : 'Dar de alta proveedor';
+      document.getElementById('sup-form-orig-name').value = existing ? existing.name : '';
+      document.getElementById('sup-form-name').value = existing ? existing.name : '';
+      document.getElementById('sup-form-contact').value = existing ? (existing.contact || '') : '';
+      document.getElementById('sup-form-phone').value = existing ? (existing.phone || '') : '';
+      document.getElementById('sup-form-notes').value = existing ? (existing.notes || '') : '';
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeSupplierModal() {
+      const m = document.getElementById('admin-supplier-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.getElementById('btn-open-supplier-modal').addEventListener('click', () => openSupplierModal());
+    document.getElementById('btn-open-supplier-modal-2').addEventListener('click', () => openSupplierModal());
+    document.getElementById('btn-quick-add-supplier').addEventListener('click', () => openSupplierModal());
+    document.getElementById('close-sup-modal').addEventListener('click', closeSupplierModal);
+    document.getElementById('cancel-sup-modal').addEventListener('click', closeSupplierModal);
+    document.getElementById('admin-supplier-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'admin-supplier-modal') closeSupplierModal();
+    });
+
+    document.getElementById('admin-supplier-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const origName = document.getElementById('sup-form-orig-name').value.trim();
+      const name = document.getElementById('sup-form-name').value.trim();
+      if (!name) return;
+      const record = {
+        name,
+        contact: document.getElementById('sup-form-contact').value.trim(),
+        phone: document.getElementById('sup-form-phone').value.trim(),
+        notes: document.getElementById('sup-form-notes').value.trim()
+      };
+      if (origName) {
+        customSuppliers = customSuppliers.filter((s) => s.name !== origName);
+        if (origName !== name) {
+          PARTS.forEach((p) => { if (p.supplier === origName) p.supplier = name; });
+          if (adminSupplierFilter === origName) adminSupplierFilter = name;
+          saveCatalog();
+        }
+      }
+      customSuppliers = customSuppliers.filter((s) => s.name !== name);
+      customSuppliers.push(record);
+      saveSuppliers();
+      closeSupplierModal();
+      renderSuppliers();
+      const formSupSelect = document.getElementById('form-supplier');
+      if (formSupSelect && !document.getElementById('admin-form-modal').classList.contains('hidden')) {
+        formSupSelect.value = name;
+      }
+      renderAdmin();
+      showToast(origName ? `Proveedor "${name}" actualizado` : `Proveedor "${name}" dado de alta`);
+    });
+
+    document.getElementById('admin-suppliers-list').addEventListener('click', (e) => {
+      const editBtn = e.target.closest('[data-edit-sup]');
+      if (editBtn) {
+        openSupplierModal(editBtn.getAttribute('data-edit-sup'));
+        return;
+      }
+      const btn = e.target.closest('.sup-filter-btn');
+      if (!btn) return;
+      adminSupplierFilter = btn.getAttribute('data-sup');
+      renderSuppliers();
+      renderAdmin();
+    });
+
+    const adminCatFilterEl = document.getElementById('admin-cat-filter');
+    adminCatFilterEl.innerHTML = '<option value="Todas">Todas las categorías</option>' +
+      CATEGORIES.filter((c) => c !== 'Todas').map((c) => `<option value="${c}">${c}</option>`).join('');
+
+    document.getElementById('form-category').innerHTML =
+      CATEGORIES.filter((c) => c !== 'Todas').map((c) => `<option value="${c}">${c}</option>`).join('');
+
+    function calcMarginInfo(cost, sale) {
+      const c = Number(cost) || 0;
+      const v = Number(sale) || 0;
+      const diff = v - c;
+      const pct = c > 0 ? Math.round((diff / c) * 100) : 0;
+      return { diff, pct };
+    }
+
+    function renderBarcodeSVG(code) {
+      const digits = (code || '7500000000000').toString();
+      let bars = '';
+      let x = 8;
+      for (let i = 0; i < digits.length; i++) {
+        const val = digits.charCodeAt(i);
+        const w1 = (val % 3) + 1;
+        const g1 = ((val >> 2) % 2) + 1;
+        const w2 = ((val >> 3) % 2) + 1;
+        bars += `<rect x="${x}" y="6" width="${w1}" height="48" fill="#0d0e12"/>`;
+        x += w1 + g1 + 1;
+        bars += `<rect x="${x}" y="6" width="${w2}" height="48" fill="#0d0e12"/>`;
+        x += w2 + 2;
+      }
+      const totalW = Math.max(x + 8, 160);
+      return `
+        <svg viewBox="0 0 ${totalW} 72" class="w-full max-w-[240px] h-auto" role="img" aria-label="Código de barras ${digits}">
+          <rect width="${totalW}" height="72" fill="#ffffff" rx="8"/>
+          ${bars}
+          <text x="${totalW / 2}" y="66" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#1e2028">${digits}</text>
+        </svg>
+      `;
+    }
+
+    function renderAdmin() {
+      renderSuppliers();
+      document.getElementById('admin-stat-total').textContent = PARTS.length;
+      document.getElementById('admin-stat-featured').textContent = PARTS.filter((p) => p.featured).length;
+      const makesCount = new Set(PARTS.flatMap((p) => (p.vehicles || []).map((v) => v.make))).size;
+      document.getElementById('admin-stat-makes').textContent = makesCount;
+
+      const q = adminSearch.trim().toLowerCase();
+      const filtered = PARTS.filter((p) => {
+        if (adminCat !== 'Todas' && p.category !== adminCat) return false;
+        if (adminSupplierFilter !== 'Todos' && p.supplier !== adminSupplierFilter) return false;
+        if (!q) return true;
+        return [p.partNumber, p.barcode || '', p.supplier || '', p.name, p.brand, p.category, ...(p.oemCodes || [])].join(' ').toLowerCase().includes(q);
+      });
+
+      const tbody = document.getElementById('admin-table-body');
+      const empty = document.getElementById('admin-empty-state');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = filtered.map((p) => {
+        const cost = Number(p.costPrice) || 0;
+        const sale = Number(p.price) || 0;
+        const { diff, pct } = calcMarginInfo(cost, sale);
+        const bc = p.barcode || 'Sin código';
+
+        return `
+          <tr class="hover:bg-white/60 transition-colors">
+            <td class="py-3.5 px-5">
+              <div class="flex items-center gap-3">
+                <img src="${p.image}" alt="${p.name}" class="w-12 h-9 rounded-xl object-cover border border-slatex-200 bg-slatex-100 shrink-0" />
+                <div class="min-w-0">
+                  <p class="font-bold text-slatex-900 text-xs sm:text-sm truncate max-w-[210px]">${p.name}</p>
+                  <p class="text-[11px] text-slatex-500">${p.brand} · <span class="text-brand-700 font-semibold">${p.supplier || 'Sin proveedor'}</span></p>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="space-y-1">
+                <span class="font-mono text-xs font-semibold text-brand-800 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200 inline-block">${p.partNumber}</span>
+                <div>
+                  <button type="button" data-admin-barcode="${p.id}" class="admin-barcode-btn inline-flex items-center gap-1 font-mono text-[11px] text-slatex-600 hover:text-brand-700 transition-colors" title="Ver código de barras">
+                    <i data-lucide="barcode" class="w-3.5 h-3.5"></i>
+                    <span>${bc}</span>
+                  </button>
+                </div>
+              </div>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="text-xs space-y-0.5">
+                <div class="text-slatex-500">Costo: <strong class="text-slatex-700">${formatMXN(cost)}</strong></div>
+                <div class="text-slatex-900 font-bold">Venta: ${formatMXN(sale)}</div>
+                <span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full ${diff >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                  +${formatMXN(diff)} (${pct}%)
+                </span>
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <button type="button" data-admin-feat="${p.id}" class="admin-feat-btn px-3 py-1 rounded-full text-[11px] font-semibold transition-colors ${p.featured ? 'bg-brand-600 text-white' : 'bg-slatex-200/80 text-slatex-600 hover:bg-slatex-300'}">
+                ${p.featured ? 'Sí' : 'No'}
+              </button>
+            </td>
+            <td class="py-3.5 px-5 text-right whitespace-nowrap">
+              <button type="button" data-admin-history="${p.id}" class="admin-history-btn p-2 rounded-full text-slatex-600 hover:text-brand-700 hover:bg-brand-50 transition-colors" title="Historial de precios">
+                <i data-lucide="history" class="w-4 h-4"></i>
+              </button>
+              <button type="button" data-admin-edit="${p.id}" class="admin-edit-btn p-2 rounded-full text-slatex-600 hover:text-brand-700 hover:bg-brand-50 transition-colors" title="Editar">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button type="button" data-admin-del="${p.id}" class="admin-del-btn p-2 rounded-full text-slatex-500 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Eliminar">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    document.getElementById('admin-search-input').addEventListener('input', (e) => {
+      adminSearch = e.target.value;
+      renderAdmin();
+    });
+
+    adminCatFilterEl.addEventListener('change', (e) => {
+      adminCat = e.target.value;
+      renderAdmin();
+    });
+
+    document.getElementById('btn-reset-demo-catalog').addEventListener('click', () => {
+      PARTS = JSON.parse(JSON.stringify(DEFAULT_PARTS));
+      adminSupplierFilter = 'Todos';
+      saveParts();
+      renderAdmin();
+      showToast('Catálogo demo restaurado');
+    });
+
+    function renderPresetImages() {
+      const container = document.getElementById('form-preset-images');
+      container.innerHTML = PRESET_IMAGES.map((img) => {
+        const active = formSelectedImage === img.src;
+        return `
+          <button type="button" data-preset-img="${img.src}" class="preset-img-btn shrink-0 rounded-xl overflow-hidden border-2 transition-all ${active ? 'border-brand-600 scale-105' : 'border-transparent opacity-75 hover:opacity-100'}" title="${img.label}">
+            <img src="${img.src}" alt="${img.label}" class="w-11 h-9 object-cover" />
+          </button>
+        `;
+      }).join('');
+    }
+
+    function updateFormMarginPreview() {
+      const c = document.getElementById('form-cost-price').value;
+      const v = document.getElementById('form-price').value;
+      const { diff, pct } = calcMarginInfo(c, v);
+      const el = document.getElementById('form-margin-preview');
+      el.textContent = `${diff >= 0 ? '+' : ''}${formatMXN(diff)} (${pct}%)`;
+      el.className = `font-bold ${diff >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+    }
+
+    document.getElementById('form-cost-price').addEventListener('input', updateFormMarginPreview);
+    document.getElementById('form-price').addEventListener('input', updateFormMarginPreview);
+
+    // Prevent Enter inside barcode input from accidentally submitting the form (for USB barcode scanners)
+    document.getElementById('form-barcode').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        showToast('Código de barras capturado');
+      }
+    });
+
+    function openAdminForm(partId = null) {
+      const modal = document.getElementById('admin-form-modal');
+      const title = document.getElementById('admin-form-title');
+      const form = document.getElementById('admin-part-form');
+      form.reset();
+      renderSuppliers();
+
+      if (partId) {
+        const p = PARTS.find((item) => item.id === partId);
+        if (!p) return;
+        title.textContent = 'Editar Refacción';
+        document.getElementById('form-part-id').value = p.id;
+        document.getElementById('form-part-number').value = p.partNumber;
+        document.getElementById('form-oem-codes').value = (p.oemCodes || []).join(', ');
+        document.getElementById('form-name').value = p.name;
+        document.getElementById('form-brand').value = p.brand;
+        document.getElementById('form-category').value = p.category;
+        const supSel = document.getElementById('form-supplier');
+        if (p.supplier && !Array.from(supSel.options).some((o) => o.value === p.supplier)) {
+          const opt = document.createElement('option');
+          opt.value = p.supplier;
+          opt.textContent = p.supplier;
+          supSel.appendChild(opt);
+        }
+        supSel.value = p.supplier || '';
+        document.getElementById('form-barcode').value = p.barcode || '';
+        document.getElementById('form-cost-price').value = p.costPrice ?? '';
+        document.getElementById('form-price').value = p.price;
+        document.getElementById('form-featured').checked = Boolean(p.featured);
+        document.getElementById('form-description').value = p.description || '';
+        formSelectedImage = p.image || PRESET_IMAGES[0].src;
+        const firstVeh = (p.vehicles && p.vehicles[0]) || null;
+        document.getElementById('form-veh-make').value = firstVeh ? firstVeh.make : '';
+        document.getElementById('form-veh-model').value = firstVeh ? firstVeh.model : '';
+        document.getElementById('form-veh-years').value = firstVeh && firstVeh.years.length ? `${firstVeh.years[0]}-${firstVeh.years[firstVeh.years.length - 1]}` : '';
+        document.getElementById('form-veh-engine').value = firstVeh && firstVeh.engines.length ? firstVeh.engines[0] : '';
+      } else {
+        title.textContent = 'Subir Nueva Refacción';
+        document.getElementById('form-part-id').value = '';
+        formSelectedImage = PRESET_IMAGES[0].src;
+      }
+
+      updateFormMarginPreview();
+      document.getElementById('form-image-preview').src = formSelectedImage;
+      renderPresetImages();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeAdminForm() {
+      const modal = document.getElementById('admin-form-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('btn-open-admin-form').addEventListener('click', () => openAdminForm(null));
+    document.getElementById('btn-close-admin-form').addEventListener('click', closeAdminForm);
+    document.getElementById('btn-cancel-admin-form').addEventListener('click', closeAdminForm);
+
+    document.getElementById('form-preset-images').addEventListener('click', (e) => {
+      const btn = e.target.closest('.preset-img-btn');
+      if (!btn) return;
+      formSelectedImage = btn.getAttribute('data-preset-img');
+      document.getElementById('form-image-preview').src = formSelectedImage;
+      renderPresetImages();
+    });
+
+    document.getElementById('form-image-file').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        formSelectedImage = ev.target.result;
+        document.getElementById('form-image-preview').src = formSelectedImage;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function parseYearRange(str) {
+      const clean = (str || '').trim();
+      if (!clean) return [2020];
+      const match = clean.match(/(\d{4})\s*-\s*(\d{4})/);
+      if (match) {
+        const start = Number(match[1]);
+        const end = Math.min(Number(match[2]), start + 25);
+        const arr = [];
+        for (let y = start; y <= end; y++) arr.push(y);
+        return arr;
+      }
+      const single = clean.match(/\d{4}/);
+      return single ? [Number(single[0])] : [2020];
+    }
+
+    document.getElementById('admin-part-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('form-part-id').value;
+      const partNumber = document.getElementById('form-part-number').value.trim().toUpperCase();
+      const oemCodes = document.getElementById('form-oem-codes').value.split(',').map((c) => c.trim()).filter(Boolean);
+      const name = document.getElementById('form-name').value.trim();
+      const brand = document.getElementById('form-brand').value.trim();
+      const category = document.getElementById('form-category').value;
+      const supplier = document.getElementById('form-supplier').value.trim() || 'Proveedor general';
+      const barcode = document.getElementById('form-barcode').value.trim() || String(7501000000000 + Math.floor(Math.random() * 899999999));
+      const costPrice = Number(document.getElementById('form-cost-price').value) || 0;
+      const price = Number(document.getElementById('form-price').value) || 0;
+      const featured = document.getElementById('form-featured').checked;
+      const description = document.getElementById('form-description').value.trim() || 'Refacción automotriz de alta calidad con envío nacional.';
+      const today = new Date().toISOString().slice(0, 10);
+
+      const vMake = document.getElementById('form-veh-make').value.trim();
+      const vModel = document.getElementById('form-veh-model').value.trim();
+      const vYearsRaw = document.getElementById('form-veh-years').value.trim();
+      const vEngine = document.getElementById('form-veh-engine').value.trim();
+
+      const vehicles = (vMake && vModel)
+        ? [{ make: vMake, model: vModel, years: parseYearRange(vYearsRaw), engines: [vEngine || 'Estándar'] }]
+        : [];
+      const compatibility = vehicles.length
+        ? [`${vMake} ${vModel} ${vYearsRaw || ''} ${vEngine || ''}`.trim()]
+        : ['Aplicación universal / consultar'];
+
+      if (editId) {
+        const idx = PARTS.findIndex((p) => p.id === editId);
+        if (idx !== -1) {
+          const prev = PARTS[idx];
+          const history = Array.isArray(prev.priceHistory) ? [...prev.priceHistory] : [];
+          if (Number(prev.costPrice) !== costPrice || Number(prev.price) !== price) {
+            history.push({ date: today, costPrice, price, note: 'Actualización de precio' });
+          }
+          PARTS[idx] = {
+            ...prev,
+            partNumber,
+            oemCodes: oemCodes.length ? oemCodes : [partNumber],
+            name,
+            brand,
+            category,
+            supplier,
+            barcode,
+            costPrice,
+            price,
+            priceHistory: history,
+            featured,
+            description,
+            image: formSelectedImage,
+            vehicles: vehicles.length ? vehicles : prev.vehicles,
+            compatibility: vehicles.length ? compatibility : prev.compatibility
+          };
+          showToast(`Actualizado: ${partNumber}`);
+        }
+      } else {
+        PARTS.unshift({
+          id: 'p_' + Date.now(),
+          image: formSelectedImage,
+          partNumber,
+          oemCodes: oemCodes.length ? oemCodes : [partNumber],
+          name,
+          brand,
+          category,
+          supplier,
+          barcode,
+          costPrice,
+          price,
+          priceHistory: [{ date: today, costPrice, price, note: 'Alta inicial' }],
+          available: true,
+          featured,
+          location: 'Envío nacional o mostrador',
+          vehicles,
+          compatibility,
+          description
+        });
+        showToast(`Refacción ${partNumber} agregada`);
+      }
+
+      saveParts();
+      closeAdminForm();
+      renderAdmin();
+    });
+
+    // Price History Modal
+    function openHistoryModal(partId) {
+      const p = PARTS.find((item) => item.id === partId);
+      if (!p) return;
+      document.getElementById('history-part-title').textContent = p.name;
+      document.getElementById('history-part-sub').textContent = `${p.partNumber} · Proveedor: ${p.supplier || 'Sin proveedor'}`;
+      const history = (p.priceHistory && p.priceHistory.length)
+        ? [...p.priceHistory].reverse()
+        : [{ date: 'Actual', costPrice: p.costPrice || 0, price: p.price, note: 'Registro actual' }];
+
+      document.getElementById('history-list').innerHTML = history.map((h) => {
+        const { diff, pct } = calcMarginInfo(h.costPrice, h.price);
+        return `
+          <div class="p-3.5 rounded-2xl bg-slatex-50 border border-slatex-200 flex items-center justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold text-slatex-900">${h.note || 'Cambio de precio'}</span>
+              <p class="text-[11px] text-slatex-500 mt-0.5">${h.date}</p>
+            </div>
+            <div class="text-right text-xs space-y-0.5">
+              <div class="text-slatex-500">Costo: <strong class="text-slatex-700">${formatMXN(h.costPrice)}</strong></div>
+              <div class="font-bold text-slatex-900">Venta: ${formatMXN(h.price)} <span class="text-emerald-700 font-semibold">(+${pct}%)</span></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const m = document.getElementById('admin-history-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    document.getElementById('btn-close-history').addEventListener('click', () => {
+      const m = document.getElementById('admin-history-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+
+    // Barcode Viewer Modal
+    let activeBarcodeValue = '';
+    function openBarcodeModal(partId) {
+      const p = PARTS.find((item) => item.id === partId);
+      if (!p) return;
+      activeBarcodeValue = p.barcode || p.partNumber;
+      document.getElementById('barcode-part-name').textContent = p.name;
+      document.getElementById('barcode-part-number').textContent = `N° Parte: ${p.partNumber}`;
+      document.getElementById('barcode-svg-wrap').innerHTML = renderBarcodeSVG(activeBarcodeValue);
+      const m = document.getElementById('admin-barcode-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    document.getElementById('btn-close-barcode').addEventListener('click', () => {
+      const m = document.getElementById('admin-barcode-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+
+    document.getElementById('btn-copy-barcode').addEventListener('click', () => {
+      copyPartNumber(activeBarcodeValue, `Código de barras ${activeBarcodeValue} copiado`);
+    });
+
+    // Barcode Camera Scanner Modal
+    let scannerStream = null;
+    let scannerRaf = null;
+
+    async function openScannerModal() {
+      const m = document.getElementById('admin-scanner-modal');
+      const video = document.getElementById('scanner-video');
+      const fallback = document.getElementById('scanner-fallback');
+      const statusText = document.getElementById('scanner-status-text');
+      document.getElementById('scanner-manual-input').value = '';
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      lucide.createIcons();
+
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          scannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          video.srcObject = scannerStream;
+          await video.play();
+          video.classList.remove('hidden');
+          fallback.classList.add('hidden');
+
+          if ('BarcodeDetector' in window) {
+            const detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'upc_a', 'upc_e'] });
+            const scanLoop = async () => {
+              if (!scannerStream) return;
+              try {
+                const codes = await detector.detect(video);
+                if (codes && codes.length > 0 && codes[0].rawValue) {
+                  applyScannedCode(codes[0].rawValue);
+                  return;
+                }
+              } catch (_) {}
+              scannerRaf = requestAnimationFrame(scanLoop);
+            };
+            scannerRaf = requestAnimationFrame(scanLoop);
+          } else {
+            statusText.textContent = 'Cámara activa. Usa lector USB o ingresa/simula el código abajo.';
+          }
+        } catch (_) {
+          video.classList.add('hidden');
+          fallback.classList.remove('hidden');
+          statusText.textContent = 'Cámara no disponible en esta vista. Puedes usar un lector USB o generar un código.';
+        }
+      } else {
+        video.classList.add('hidden');
+        fallback.classList.remove('hidden');
+        statusText.textContent = 'Usa tu lector USB de códigos de barras o genera uno aquí abajo.';
+      }
+    }
+
+    function closeScannerModal() {
+      if (scannerRaf) {
+        cancelAnimationFrame(scannerRaf);
+        scannerRaf = null;
+      }
+      if (scannerStream) {
+        scannerStream.getTracks().forEach((t) => t.stop());
+        scannerStream = null;
+      }
+      const video = document.getElementById('scanner-video');
+      video.srcObject = null;
+      video.classList.add('hidden');
+      const m = document.getElementById('admin-scanner-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function applyScannedCode(code) {
+      const clean = (code || '').trim();
+      if (!clean) return;
+      document.getElementById('form-barcode').value = clean;
+      closeScannerModal();
+      showToast(`Código ${clean} asignado`);
+    }
+
+    document.getElementById('btn-open-scanner').addEventListener('click', openScannerModal);
+    document.getElementById('btn-close-scanner').addEventListener('click', closeScannerModal);
+    document.getElementById('btn-apply-scanned').addEventListener('click', () => {
+      applyScannedCode(document.getElementById('scanner-manual-input').value);
+    });
+    document.getElementById('btn-simulate-scan').addEventListener('click', () => {
+      const code = '7501' + Math.floor(100000000 + Math.random() * 899999999);
+      applyScannedCode(code);
+    });
+
+    // Admin table actions (Featured, History, Barcode, Edit, Delete)
+    document.getElementById('admin-table-body').addEventListener('click', (e) => {
+      const bcBtn = e.target.closest('.admin-barcode-btn');
+      if (bcBtn) {
+        openBarcodeModal(bcBtn.getAttribute('data-admin-barcode'));
+        return;
+      }
+      const histBtn = e.target.closest('.admin-history-btn');
+      if (histBtn) {
+        openHistoryModal(histBtn.getAttribute('data-admin-history'));
+        return;
+      }
+      const featBtn = e.target.closest('.admin-feat-btn');
+      if (featBtn) {
+        const id = featBtn.getAttribute('data-admin-feat');
+        const p = PARTS.find((item) => item.id === id);
+        if (p) {
+          p.featured = !p.featured;
+          saveParts();
+          renderAdmin();
+          showToast(p.featured ? 'Marcada como destacada' : 'Quitada de destacadas');
+        }
+        return;
+      }
+      const editBtn = e.target.closest('.admin-edit-btn');
+      if (editBtn) {
+        openAdminForm(editBtn.getAttribute('data-admin-edit'));
+        return;
+      }
+      const delBtn = e.target.closest('.admin-del-btn');
+      if (delBtn) {
+        const id = delBtn.getAttribute('data-admin-del');
+        const p = PARTS.find((item) => item.id === id);
+        if (!p) return;
+        pendingDeleteId = id;
+        document.getElementById('admin-delete-label').textContent = `${p.partNumber} — ${p.name}`;
+        const delModal = document.getElementById('admin-delete-modal');
+        delModal.classList.remove('hidden');
+        delModal.classList.add('flex');
+      }
+    });
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      const delModal = document.getElementById('admin-delete-modal');
+      delModal.classList.add('hidden');
+      delModal.classList.remove('flex');
+    }
+
+    document.getElementById('btn-cancel-delete').addEventListener('click', closeDeleteModal);
+    document.getElementById('btn-confirm-delete').addEventListener('click', () => {
+      if (pendingDeleteId) {
+        PARTS = PARTS.filter((p) => p.id !== pendingDeleteId);
+        saveParts();
+        renderAdmin();
+        showToast('Refacción eliminada');
+      }
+      closeDeleteModal();
+    });
+
+    // CSV Import Modal
+    function closeCsvModal() {
+      const m = document.getElementById('admin-csv-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.getElementById('btn-open-csv-modal').addEventListener('click', () => {
+      const m = document.getElementById('admin-csv-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+    document.getElementById('btn-close-csv').addEventListener('click', closeCsvModal);
+    document.getElementById('btn-cancel-csv').addEventListener('click', closeCsvModal);
+
+    document.getElementById('btn-run-csv').addEventListener('click', () => {
+      const raw = document.getElementById('csv-input-area').value.trim();
+      if (!raw) {
+        showToast('Pega al menos una línea CSV');
+        return;
+      }
+      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const today = new Date().toISOString().slice(0, 10);
+      let added = 0;
+      lines.forEach((line, idx) => {
+        const cols = line.split(',').map((c) => c.trim());
+        if (cols.length >= 2) {
+          const partNumber = cols[0].toUpperCase();
+          const name = cols[1];
+          const brand = cols[2] || 'Genérica';
+          const category = CATEGORIES.includes(cols[3]) ? cols[3] : 'Motor';
+          const price = Number(cols[4]) || 500;
+          const costPrice = Number(cols[5]) || Math.round(price * 0.68);
+          const supplier = cols[6] || 'Grupo Rolcar';
+          const barcode = cols[7] || String(7501000000000 + Math.floor(Math.random() * 899999999));
+          PARTS.unshift({
+            id: 'csv_' + Date.now() + '_' + idx,
+            image: PRESET_IMAGES[idx % PRESET_IMAGES.length].src,
+            partNumber,
+            oemCodes: [partNumber],
+            name,
+            brand,
+            category,
+            supplier,
+            barcode,
+            costPrice,
+            price,
+            priceHistory: [{ date: today, costPrice, price, note: 'Importación CSV' }],
+            available: true,
+            featured: false,
+            location: 'Envío nacional o mostrador',
+            vehicles: [],
+            compatibility: ['Consultar compatibilidad'],
+            description: 'Producto importado por lote CSV.'
+          });
+          added++;
+        }
+      });
+      if (added > 0) {
+        saveParts();
+        renderAdmin();
+        document.getElementById('csv-input-area').value = '';
+        closeCsvModal();
+        showToast(`${added} ${added === 1 ? 'producto importado' : 'productos importados'}`);
+      }
+    });
+
+    startDynamicHeroText();
+    syncAll();
+
+    async function initSupabaseIntegration() {
+      loadExternalVehiclesCatalog();
+      const dot = document.getElementById('supabase-status-dot');
+      const txt = document.getElementById('supabase-status-text');
+      const authCtrl = document.getElementById('supabase-auth-controls');
+      const loginCard = document.getElementById('supabase-login-card');
+      const emailEl = document.getElementById('supabase-user-email');
+      if (!sbClient) return;
+      dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+      txt.textContent = 'Conectado a Supabase · Base de datos en la nube activa';
+      try {
+        const { data: pubParts, error } = await sbClient.from('public_parts').select('*').order('created_at', { ascending: false });
+        const { data: vehRows } = await sbClient.from('part_vehicles').select('*');
+        if (!error && Array.isArray(pubParts) && pubParts.length > 0) {
+          const vehByPart = {};
+          (vehRows || []).forEach((v) => {
+            if (!vehByPart[v.part_id]) vehByPart[v.part_id] = [];
+            vehByPart[v.part_id].push({ make: v.make, model: v.model, years: v.years || [], engines: v.engines || [] });
+          });
+          PARTS = pubParts.map((r) => ({
+            id: r.id, partNumber: r.part_number, oemCodes: r.oem_codes || [], name: r.name, brand: r.brand,
+            category: r.category, price: Number(r.price), costPrice: 0, supplier: '', barcode: '', priceHistory: [],
+            image: r.image_url || './assets/part_oil_filter.jpg', description: r.description || '',
+            featured: Boolean(r.featured), vehicles: vehByPart[r.id] || []
+          }));
+          renderStore();
+        }
+      } catch (_) {}
+      const { data: { session } } = await sbClient.auth.getSession();
+      if (session && session.user) {
+        authCtrl.classList.remove('hidden'); loginCard.classList.add('hidden'); emailEl.textContent = session.user.email;
+      } else {
+        authCtrl.classList.add('hidden'); loginCard.classList.remove('hidden');
+      }
+      document.getElementById('supabase-login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('sb-login-email').value.trim();
+        const password = document.getElementById('sb-login-password').value;
+        const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) { showToast('Error al iniciar sesión: ' + error.message); return; }
+        authCtrl.classList.remove('hidden'); loginCard.classList.add('hidden'); emailEl.textContent = data.user.email;
+        showToast('Sesión de administrador iniciada');
+      });
+      document.getElementById('btn-supabase-logout').addEventListener('click', async () => {
+        await sbClient.auth.signOut();
+        authCtrl.classList.add('hidden'); loginCard.classList.remove('hidden');
+        showToast('Sesión cerrada');
+      });
+    }
+    initSupabaseIntegration();
+  </script>
+</body>
+</html>
