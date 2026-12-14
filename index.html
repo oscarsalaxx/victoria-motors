@@ -772,18 +772,19 @@
           </div>
         </div>
 
-        <!-- Vehicle Compatibility Builder -->
+        <!-- Vehicle Compatibility Builder (Multi-vehículo) -->
         <div class="p-4 rounded-2xl bg-slatex-50 border border-slatex-200 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <label class="text-xs font-bold text-slatex-700">Compatibilidad por vehículo (opcional)</label>
-            <span class="text-[11px] text-slatex-400">Para que aparezca en "Búsqueda por auto"</span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <label class="text-xs font-bold text-slatex-700">Compatibilidad por vehículo (opcional)</label>
+              <p class="text-[11px] text-slatex-400">Agrega todos los autos compatibles para "Búsqueda por auto"</p>
+            </div>
+            <button id="btn-add-vehicle-row" type="button" class="h-8 px-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors shadow-sm">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Agregar vehículo</span>
+            </button>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <input id="form-veh-make" type="text" placeholder="Marca (ej. VW)" class="h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
-            <input id="form-veh-model" type="text" placeholder="Modelo (ej. Lupo)" class="h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
-            <input id="form-veh-years" type="text" placeholder="Años (ej. 2005-2009)" class="h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
-            <input id="form-veh-engine" type="text" placeholder="Motor (ej. 1.6L)" class="h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
-          </div>
+          <div id="form-vehicles-list" class="space-y-2"></div>
         </div>
 
         <div class="pt-3 border-t border-slatex-200 flex items-center justify-end gap-2.5">
@@ -2486,15 +2487,12 @@
         document.getElementById('form-featured').checked = Boolean(p.featured);
         document.getElementById('form-description').value = p.description || '';
         formSelectedImage = p.image || PRESET_IMAGES[0].src;
-        const firstVeh = (p.vehicles && p.vehicles[0]) || null;
-        document.getElementById('form-veh-make').value = firstVeh ? firstVeh.make : '';
-        document.getElementById('form-veh-model').value = firstVeh ? firstVeh.model : '';
-        document.getElementById('form-veh-years').value = firstVeh && firstVeh.years.length ? `${firstVeh.years[0]}-${firstVeh.years[firstVeh.years.length - 1]}` : '';
-        document.getElementById('form-veh-engine').value = firstVeh && firstVeh.engines.length ? firstVeh.engines[0] : '';
+        renderVehicleRows(p.vehicles || []);
       } else {
         title.textContent = 'Subir Nueva Refacción';
         document.getElementById('form-part-id').value = '';
         formSelectedImage = PRESET_IMAGES[0].src;
+        renderVehicleRows([]);
       }
 
       updateFormMarginPreview();
@@ -2534,6 +2532,52 @@
         document.getElementById('form-image-preview').src = formSelectedImage;
       };
       reader.readAsDataURL(file);
+    });
+
+    function createVehicleRowHTML(v = null) {
+      const make = v ? (v.make || '') : '';
+      const model = v ? (v.model || '') : '';
+      const years = v && Array.isArray(v.years) && v.years.length
+        ? (v.years.length > 1 ? `${v.years[0]}-${v.years[v.years.length - 1]}` : String(v.years[0]))
+        : '';
+      const engine = v && Array.isArray(v.engines) && v.engines.length ? v.engines[0] : '';
+      return `
+        <div class="veh-row grid grid-cols-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 items-center">
+          <input type="text" value="${make}" placeholder="Marca (ej. VW)" class="veh-row-make h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+          <input type="text" value="${model}" placeholder="Modelo (ej. Lupo)" class="veh-row-model h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+          <input type="text" value="${years}" placeholder="Años (ej. 2005-2009)" class="veh-row-years h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+          <input type="text" value="${engine}" placeholder="Motor (ej. 1.6L)" class="veh-row-engine h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+          <button type="button" class="btn-remove-veh-row h-9 w-9 rounded-xl border border-slatex-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-slatex-400 hover:text-rose-600 flex items-center justify-center transition-colors col-span-2 sm:col-span-1 justify-self-end" title="Quitar vehículo">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderVehicleRows(vehicles = []) {
+      const container = document.getElementById('form-vehicles-list');
+      const list = Array.isArray(vehicles) && vehicles.length ? vehicles : [null];
+      container.innerHTML = list.map((v) => createVehicleRowHTML(v)).join('');
+      lucide.createIcons();
+    }
+
+    document.getElementById('btn-add-vehicle-row').addEventListener('click', () => {
+      const container = document.getElementById('form-vehicles-list');
+      container.insertAdjacentHTML('beforeend', createVehicleRowHTML(null));
+      lucide.createIcons();
+    });
+
+    document.getElementById('form-vehicles-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('.btn-remove-veh-row');
+      if (!btn) return;
+      const container = document.getElementById('form-vehicles-list');
+      const rows = container.querySelectorAll('.veh-row');
+      const row = btn.closest('.veh-row');
+      if (rows.length > 1) {
+        row.remove();
+      } else {
+        row.querySelectorAll('input').forEach((inp) => { inp.value = ''; });
+      }
     });
 
     function parseYearRange(str) {
@@ -2580,17 +2624,19 @@
       const description = document.getElementById('form-description').value.trim() || 'Refacción automotriz de alta calidad con envío nacional.';
       const today = new Date().toISOString().slice(0, 10);
 
-      const vMake = document.getElementById('form-veh-make').value.trim();
-      const vModel = document.getElementById('form-veh-model').value.trim();
-      const vYearsRaw = document.getElementById('form-veh-years').value.trim();
-      const vEngine = document.getElementById('form-veh-engine').value.trim();
-
-      const vehicles = (vMake && vModel)
-        ? [{ make: vMake, model: vModel, years: parseYearRange(vYearsRaw), engines: [vEngine || 'Estándar'] }]
-        : [];
-      const compatibility = vehicles.length
-        ? [`${vMake} ${vModel} ${vYearsRaw || ''} ${vEngine || ''}`.trim()]
-        : ['Aplicación universal / consultar'];
+      const vehicles = [];
+      const compatibility = [];
+      document.querySelectorAll('#form-vehicles-list .veh-row').forEach((row) => {
+        const vMake = row.querySelector('.veh-row-make').value.trim();
+        const vModel = row.querySelector('.veh-row-model').value.trim();
+        const vYearsRaw = row.querySelector('.veh-row-years').value.trim();
+        const vEngine = row.querySelector('.veh-row-engine').value.trim();
+        if (vMake && vModel) {
+          vehicles.push({ make: vMake, model: vModel, years: parseYearRange(vYearsRaw), engines: [vEngine || 'Estándar'] });
+          compatibility.push(`${vMake} ${vModel} ${vYearsRaw || ''} ${vEngine || ''}`.trim());
+        }
+      });
+      if (!compatibility.length) compatibility.push('Aplicación universal / consultar');
 
       if (sbClient && sbAdminUser) {
         try {
@@ -2782,8 +2828,10 @@
       const video = document.getElementById('scanner-video');
       const fallback = document.getElementById('scanner-fallback');
       const statusText = document.getElementById('scanner-status-text');
-      document.getElementById('scanner-manual-input').value = '';
+      const manualInp = document.getElementById('scanner-manual-input');
+      manualInp.value = '';
       m.classList.remove('hidden');
+      setTimeout(() => manualInp.focus(), 80);
       m.classList.add('flex');
       lucide.createIcons();
 
@@ -2853,6 +2901,12 @@
     document.getElementById('btn-close-scanner').addEventListener('click', closeScannerModal);
     document.getElementById('btn-apply-scanned').addEventListener('click', () => {
       applyScannedCode(document.getElementById('scanner-manual-input').value);
+    });
+    document.getElementById('scanner-manual-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyScannedCode(e.target.value);
+      }
     });
     document.getElementById('btn-simulate-scan').addEventListener('click', () => {
       const code = '7501' + Math.floor(100000000 + Math.random() * 899999999);
