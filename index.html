@@ -20,6 +20,8 @@
       : null;
 
     let EXTERNAL_VEHICLES = null;
+    let sbAdminUser = null;
+    let formPendingImageFile = null;
     async function loadExternalVehiclesCatalog() {
       try {
         const res = await fetch(VEHICLES_JSON_URL, { cache: 'force-cache' });
@@ -2218,7 +2220,7 @@
       if (e.target.id === 'admin-supplier-modal') closeSupplierModal();
     });
 
-    document.getElementById('admin-supplier-form').addEventListener('submit', (e) => {
+    document.getElementById('admin-supplier-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const origName = document.getElementById('sup-form-orig-name').value.trim();
       const name = document.getElementById('sup-form-name').value.trim();
@@ -2229,12 +2231,33 @@
         phone: document.getElementById('sup-form-phone').value.trim(),
         notes: document.getElementById('sup-form-notes').value.trim()
       };
+
+      if (sbClient && sbAdminUser) {
+        try {
+          const existing = origName ? customSuppliers.find((s) => s.name === origName) : null;
+          let savedRow = null;
+          if (existing && existing.id) {
+            const { data, error } = await sbClient.from('suppliers').update(record).eq('id', existing.id).select().single();
+            if (error) throw error;
+            savedRow = data;
+          } else {
+            const { data, error } = await sbClient.from('suppliers').upsert(record, { onConflict: 'name' }).select().single();
+            if (error) throw error;
+            savedRow = data;
+          }
+          if (savedRow) record.id = savedRow.id;
+        } catch (err) {
+          showToast('Error al guardar proveedor en Supabase: ' + (err.message || 'intenta de nuevo'));
+          return;
+        }
+      }
+
       if (origName) {
         customSuppliers = customSuppliers.filter((s) => s.name !== origName);
         if (origName !== name) {
           PARTS.forEach((p) => { if (p.supplier === origName) p.supplier = name; });
           if (adminSupplierFilter === origName) adminSupplierFilter = name;
-          saveCatalog();
+          saveParts();
         }
       }
       customSuppliers = customSuppliers.filter((s) => s.name !== name);
@@ -2247,7 +2270,7 @@
         formSupSelect.value = name;
       }
       renderAdmin();
-      showToast(origName ? `Proveedor "${name}" actualizado` : `Proveedor "${name}" dado de alta`);
+      showToast(origName ? `Proveedor "${name}" actualizado` : `Proveedor "${name}" guardado en Supabase`);
     });
 
     document.getElementById('admin-suppliers-list').addEventListener('click', (e) => {
@@ -2397,7 +2420,65 @@
       renderAdmin();
     });
 
-    document.getElementById('btn-reset-demo-catalog').addEventListener('click', () => {
+    async function seedDemoToSupabase() {
+      if (!sbClient || !sbAdminUser) return;
+      showToast('Subiendo catálogo demo a Supabase...');
+      try {
+        const supNames = [...new Set(DEFAULT_PARTS.map((p) => p.supplier).filter(Boolean))];
+        const supMap = {};
+        for (const sName of supNames) {
+          const { data, error } = await sbClient.from('suppliers').upsert({ name: sName }, { onConflict: 'name' }).select().single();
+          if (error) throw error;
+          supMap[sName] = data.id;
+        }
+        for (const dp of DEFAULT_PARTS) {
+          const { data: insertedPart, error: pErr } = await sbClient.from('parts').insert({
+            part_number: dp.partNumber,
+            oem_codes: dp.oemCodes || [],
+            barcode: dp.barcode || '',
+            name: dp.name,
+            brand: dp.brand,
+            category: dp.category,
+            cost_price: Number(dp.costPrice) || 0,
+            price: Number(dp.price) || 0,
+            supplier_id: supMap[dp.supplier] || null,
+            image_url: dp.image || '',
+            description: dp.description || '',
+            featured: Boolean(dp.featured)
+          }).select().single();
+          if (pErr) throw pErr;
+          if (Array.isArray(dp.vehicles) && dp.vehicles.length) {
+            const vRows = dp.vehicles.map((v) => ({
+              part_id: insertedPart.id,
+              make: v.make,
+              model: v.model,
+              years: v.years || [],
+              engines: v.engines || []
+            }));
+            await sbClient.from('part_vehicles').insert(vRows);
+          }
+          if (Array.isArray(dp.priceHistory) && dp.priceHistory.length) {
+            const hRows = dp.priceHistory.map((h) => ({
+              part_id: insertedPart.id,
+              cost_price: Number(h.costPrice) || 0,
+              price: Number(h.price) || 0,
+              note: h.note || 'Alta inicial'
+            }));
+            await sbClient.from('part_price_history').insert(hRows);
+          }
+        }
+        await loadAdminDataFromSupabase();
+        showToast('12 refacciones demo guardadas en Supabase');
+      } catch (err) {
+        showToast('Error al subir demo: ' + (err.message || 'revisa tus políticas'));
+      }
+    }
+
+    document.getElementById('btn-reset-demo-catalog').addEventListener('click', async () => {
+      if (sbClient && sbAdminUser) {
+        await seedDemoToSupabase();
+        return;
+      }
       PARTS = JSON.parse(JSON.stringify(DEFAULT_PARTS));
       adminSupplierFilter = 'Todos';
       saveParts();
@@ -2442,6 +2523,7 @@
       const title = document.getElementById('admin-form-title');
       const form = document.getElementById('admin-part-form');
       form.reset();
+      formPendingImageFile = null;
       renderSuppliers();
 
       if (partId) {
@@ -2500,6 +2582,7 @@
     document.getElementById('form-preset-images').addEventListener('click', (e) => {
       const btn = e.target.closest('.preset-img-btn');
       if (!btn) return;
+      formPendingImageFile = null;
       formSelectedImage = btn.getAttribute('data-preset-img');
       document.getElementById('form-image-preview').src = formSelectedImage;
       renderPresetImages();
@@ -2508,6 +2591,7 @@
     document.getElementById('form-image-file').addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      formPendingImageFile = file;
       const reader = new FileReader();
       reader.onload = (ev) => {
         formSelectedImage = ev.target.result;
@@ -2531,7 +2615,20 @@
       return single ? [Number(single[0])] : [2020];
     }
 
-    document.getElementById('admin-part-form').addEventListener('submit', (e) => {
+    async function ensureSupabaseSupplierId(supName) {
+      const local = customSuppliers.find((s) => s.name === supName && s.id);
+      if (local) return local.id;
+      const { data, error } = await sbClient.from('suppliers').upsert({ name: supName }, { onConflict: 'name' }).select().single();
+      if (error) throw error;
+      if (data) {
+        customSuppliers = customSuppliers.filter((s) => s.name !== supName);
+        customSuppliers.push({ id: data.id, name: data.name, contact: data.contact || '', phone: data.phone || '', notes: data.notes || '' });
+        return data.id;
+      }
+      return null;
+    }
+
+    document.getElementById('admin-part-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const editId = document.getElementById('form-part-id').value;
       const partNumber = document.getElementById('form-part-number').value.trim().toUpperCase();
@@ -2558,6 +2655,68 @@
       const compatibility = vehicles.length
         ? [`${vMake} ${vModel} ${vYearsRaw || ''} ${vEngine || ''}`.trim()]
         : ['Aplicación universal / consultar'];
+
+      if (sbClient && sbAdminUser) {
+        try {
+          let finalImageUrl = formSelectedImage;
+          if (formPendingImageFile) {
+            const ext = (formPendingImageFile.name.split('.').pop() || 'jpg').toLowerCase();
+            const filePath = `${Date.now()}_${partNumber.replace(/[^a-zA-Z0-9_-]/g, '')}.${ext}`;
+            const { error: upErr } = await sbClient.storage.from('parts-images').upload(filePath, formPendingImageFile, { upsert: true });
+            if (!upErr) {
+              const { data: pubUrl } = sbClient.storage.from('parts-images').getPublicUrl(filePath);
+              if (pubUrl && pubUrl.publicUrl) finalImageUrl = pubUrl.publicUrl;
+            }
+          }
+          const supplierId = await ensureSupabaseSupplierId(supplier);
+          const payload = {
+            part_number: partNumber,
+            oem_codes: oemCodes.length ? oemCodes : [partNumber],
+            barcode,
+            name,
+            brand,
+            category,
+            cost_price: costPrice,
+            price,
+            supplier_id: supplierId,
+            image_url: finalImageUrl,
+            description,
+            featured
+          };
+
+          const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(editId || '');
+          let savedPartId = editId;
+          if (editId && isUuid) {
+            const prev = PARTS.find((p) => p.id === editId);
+            const { error } = await sbClient.from('parts').update(payload).eq('id', editId);
+            if (error) throw error;
+            if (vehicles.length) {
+              await sbClient.from('part_vehicles').delete().eq('part_id', editId);
+              await sbClient.from('part_vehicles').insert(vehicles.map((v) => ({ part_id: editId, make: v.make, model: v.model, years: v.years, engines: v.engines })));
+            }
+            if (!prev || Number(prev.costPrice) !== costPrice || Number(prev.price) !== price) {
+              await sbClient.from('part_price_history').insert({ part_id: editId, cost_price: costPrice, price, note: 'Actualización de precio' });
+            }
+            showToast(`Actualizado en Supabase: ${partNumber}`);
+          } else {
+            const { data: inserted, error } = await sbClient.from('parts').insert(payload).select().single();
+            if (error) throw error;
+            savedPartId = inserted.id;
+            if (vehicles.length) {
+              await sbClient.from('part_vehicles').insert(vehicles.map((v) => ({ part_id: savedPartId, make: v.make, model: v.model, years: v.years, engines: v.engines })));
+            }
+            await sbClient.from('part_price_history').insert({ part_id: savedPartId, cost_price: costPrice, price, note: 'Alta inicial' });
+            showToast(`Refacción ${partNumber} guardada en Supabase`);
+          }
+          formPendingImageFile = null;
+          closeAdminForm();
+          await loadAdminDataFromSupabase();
+          return;
+        } catch (err) {
+          showToast('Error al guardar en Supabase: ' + (err.message || 'intenta de nuevo'));
+          return;
+        }
+      }
 
       if (editId) {
         const idx = PARTS.findIndex((p) => p.id === editId);
@@ -2782,6 +2941,11 @@
         const p = PARTS.find((item) => item.id === id);
         if (p) {
           p.featured = !p.featured;
+          if (sbClient && sbAdminUser && /^[0-9a-f-]{36}$/i.test(p.id)) {
+            sbClient.from('parts').update({ featured: p.featured }).eq('id', p.id).then(({ error }) => {
+              if (error) showToast('Error al actualizar en Supabase');
+            });
+          }
           saveParts();
           renderAdmin();
           showToast(p.featured ? 'Marcada como destacada' : 'Quitada de destacadas');
@@ -2814,8 +2978,16 @@
     }
 
     document.getElementById('btn-cancel-delete').addEventListener('click', closeDeleteModal);
-    document.getElementById('btn-confirm-delete').addEventListener('click', () => {
+    document.getElementById('btn-confirm-delete').addEventListener('click', async () => {
       if (pendingDeleteId) {
+        if (sbClient && sbAdminUser && /^[0-9a-f-]{36}$/i.test(pendingDeleteId)) {
+          const { error } = await sbClient.from('parts').delete().eq('id', pendingDeleteId);
+          if (error) {
+            showToast('Error al eliminar en Supabase: ' + error.message);
+            closeDeleteModal();
+            return;
+          }
+        }
         PARTS = PARTS.filter((p) => p.id !== pendingDeleteId);
         saveParts();
         renderAdmin();
@@ -2883,6 +3055,26 @@
         }
       });
       if (added > 0) {
+        if (sbClient && sbAdminUser) {
+          (async () => {
+            try {
+              const newItems = PARTS.slice(0, added);
+              for (const item of newItems) {
+                const supId = await ensureSupabaseSupplierId(item.supplier);
+                const { data: ins, error } = await sbClient.from('parts').insert({
+                  part_number: item.partNumber, oem_codes: item.oemCodes, barcode: item.barcode,
+                  name: item.name, brand: item.brand, category: item.category,
+                  cost_price: item.costPrice, price: item.price, supplier_id: supId,
+                  image_url: item.image, description: item.description, featured: false
+                }).select().single();
+                if (!error && ins) {
+                  await sbClient.from('part_price_history').insert({ part_id: ins.id, cost_price: item.costPrice, price: item.price, note: 'Importación CSV' });
+                }
+              }
+              await loadAdminDataFromSupabase();
+            } catch (_) {}
+          })();
+        }
         saveParts();
         renderAdmin();
         document.getElementById('csv-input-area').value = '';
@@ -2894,16 +3086,8 @@
     startDynamicHeroText();
     syncAll();
 
-    async function initSupabaseIntegration() {
-      loadExternalVehiclesCatalog();
-      const dot = document.getElementById('supabase-status-dot');
-      const txt = document.getElementById('supabase-status-text');
-      const authCtrl = document.getElementById('supabase-auth-controls');
-      const loginCard = document.getElementById('supabase-login-card');
-      const emailEl = document.getElementById('supabase-user-email');
+    async function loadPublicCatalogFromSupabase() {
       if (!sbClient) return;
-      dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-      txt.textContent = 'Conectado a Supabase · Base de datos en la nube activa';
       try {
         const { data: pubParts, error } = await sbClient.from('public_parts').select('*').order('created_at', { ascending: false });
         const { data: vehRows } = await sbClient.from('part_vehicles').select('*');
@@ -2917,25 +3101,111 @@
             id: r.id, partNumber: r.part_number, oemCodes: r.oem_codes || [], name: r.name, brand: r.brand,
             category: r.category, price: Number(r.price), costPrice: 0, supplier: '', barcode: '', priceHistory: [],
             image: r.image_url || './assets/part_oil_filter.jpg', description: r.description || '',
-            featured: Boolean(r.featured), vehicles: vehByPart[r.id] || []
+            featured: Boolean(r.featured), vehicles: vehByPart[r.id] || [],
+            compatibility: (vehByPart[r.id] || []).map((v) => `${v.make} ${v.model}`.trim())
           }));
-          renderStore();
+          syncAll();
         }
       } catch (_) {}
+    }
+
+    async function loadAdminDataFromSupabase() {
+      if (!sbClient || !sbAdminUser) return;
+      try {
+        const [supRes, partsRes, vehRes, histRes] = await Promise.all([
+          sbClient.from('suppliers').select('*').order('name', { ascending: true }),
+          sbClient.from('parts').select('*').order('created_at', { ascending: false }),
+          sbClient.from('part_vehicles').select('*'),
+          sbClient.from('part_price_history').select('*').order('changed_at', { ascending: true })
+        ]);
+        if (supRes.data) {
+          customSuppliers = supRes.data.map((s) => ({
+            id: s.id, name: s.name, contact: s.contact || '', phone: s.phone || '', notes: s.notes || ''
+          }));
+        }
+        const supNameById = {};
+        customSuppliers.forEach((s) => { if (s.id) supNameById[s.id] = s.name; });
+
+        const vehByPart = {};
+        (vehRes.data || []).forEach((v) => {
+          if (!vehByPart[v.part_id]) vehByPart[v.part_id] = [];
+          vehByPart[v.part_id].push({ make: v.make, model: v.model, years: v.years || [], engines: v.engines || [] });
+        });
+
+        const histByPart = {};
+        (histRes.data || []).forEach((h) => {
+          if (!histByPart[h.part_id]) histByPart[h.part_id] = [];
+          histByPart[h.part_id].push({
+            date: (h.changed_at || '').slice(0, 10) || 'Actual',
+            costPrice: Number(h.cost_price) || 0,
+            price: Number(h.price) || 0,
+            note: h.note || 'Registro'
+          });
+        });
+
+        if (partsRes.data) {
+          PARTS = partsRes.data.map((r) => ({
+            id: r.id,
+            partNumber: r.part_number,
+            oemCodes: r.oem_codes || [],
+            barcode: r.barcode || '',
+            name: r.name,
+            brand: r.brand,
+            category: r.category,
+            costPrice: Number(r.cost_price) || 0,
+            price: Number(r.price) || 0,
+            supplier_id: r.supplier_id || null,
+            supplier: supNameById[r.supplier_id] || 'Sin proveedor',
+            priceHistory: histByPart[r.id] || [],
+            image: r.image_url || './assets/part_oil_filter.jpg',
+            description: r.description || '',
+            featured: Boolean(r.featured),
+            vehicles: vehByPart[r.id] || [],
+            compatibility: (vehByPart[r.id] || []).map((v) => `${v.make} ${v.model} ${(v.years || [])[0] || ''}`.trim())
+          }));
+          syncAll();
+        }
+      } catch (err) {
+        showToast('Error cargando datos de Supabase: ' + (err.message || ''));
+      }
+    }
+
+    async function initSupabaseIntegration() {
+      loadExternalVehiclesCatalog();
+      const dot = document.getElementById('supabase-status-dot');
+      const txt = document.getElementById('supabase-status-text');
+      const authCtrl = document.getElementById('supabase-auth-controls');
+      const loginCard = document.getElementById('supabase-login-card');
+      const emailEl = document.getElementById('supabase-user-email');
+      const resetDemoBtn = document.getElementById('btn-reset-demo-catalog');
+
+      if (!sbClient) return;
+      dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+      txt.textContent = 'Conectado a Supabase · Base de datos en la nube activa';
+      if (resetDemoBtn) {
+        resetDemoBtn.querySelector('span').textContent = 'Subir 12 demo a Supabase';
+      }
+
       const adminWorkspace = document.getElementById('admin-protected-workspace');
       const adminHeroActions = document.getElementById('admin-hero-actions');
 
-      function applyAdminAuthUI(user) {
+      async function applyAdminAuthUI(user) {
+        sbAdminUser = user || null;
         const loggedIn = Boolean(user);
         authCtrl.classList.toggle('hidden', !loggedIn);
         loginCard.classList.toggle('hidden', loggedIn);
         if (adminWorkspace) adminWorkspace.classList.toggle('hidden', !loggedIn);
         if (adminHeroActions) adminHeroActions.classList.toggle('hidden', !loggedIn);
         emailEl.textContent = user ? user.email : '';
+        if (loggedIn) {
+          await loadAdminDataFromSupabase();
+        } else {
+          await loadPublicCatalogFromSupabase();
+        }
       }
 
       const { data: { session } } = await sbClient.auth.getSession();
-      applyAdminAuthUI(session ? session.user : null);
+      await applyAdminAuthUI(session ? session.user : null);
 
       document.getElementById('supabase-login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -2943,12 +3213,13 @@
         const password = document.getElementById('sb-login-password').value;
         const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
         if (error) { showToast('Error al iniciar sesión: ' + error.message); return; }
-        applyAdminAuthUI(data.user);
+        await applyAdminAuthUI(data.user);
         showToast('Sesión de administrador iniciada');
       });
+
       document.getElementById('btn-supabase-logout').addEventListener('click', async () => {
         await sbClient.auth.signOut();
-        applyAdminAuthUI(null);
+        await applyAdminAuthUI(null);
         showToast('Sesión cerrada');
       });
     }
