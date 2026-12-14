@@ -1449,9 +1449,12 @@
         section.classList.add('hidden');
         return;
       }
+      const featured = PARTS.filter((p) => p.featured).slice(0, 3);
+      if (featured.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
       section.classList.remove('hidden');
-
-      const featured = PARTS.filter((p) => p.featured && p.available).slice(0, 3);
       grid.innerHTML = featured.map((p) => {
         return `
           <div data-detail="${p.id}" class="detail-card cursor-pointer group bg-gradient-to-br from-slatex-900 via-[#251b3f] to-slatex-950 text-white rounded-3xl p-5 border border-white/15 shadow-lg hover:shadow-2xl hover:border-brand-400/50 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between">
@@ -3034,7 +3037,7 @@
             id: r.id, partNumber: r.part_number, oemCodes: r.oem_codes || [], name: r.name, brand: r.brand,
             category: r.category, price: Number(r.price), costPrice: 0, supplier: '', barcode: '', priceHistory: [],
             image: r.image_url || './assets/part_oil_filter.jpg', description: r.description || '',
-            featured: Boolean(r.featured), vehicles: vehByPart[r.id] || [],
+            available: true, featured: Boolean(r.featured), vehicles: vehByPart[r.id] || [],
             compatibility: (vehByPart[r.id] || []).map((v) => `${v.make} ${v.model}`.trim())
           }));
           syncAll();
@@ -3092,6 +3095,7 @@
             priceHistory: histByPart[r.id] || [],
             image: r.image_url || './assets/part_oil_filter.jpg',
             description: r.description || '',
+            available: true,
             featured: Boolean(r.featured),
             vehicles: vehByPart[r.id] || [],
             compatibility: (vehByPart[r.id] || []).map((v) => `${v.make} ${v.model} ${(v.years || [])[0] || ''}`.trim())
