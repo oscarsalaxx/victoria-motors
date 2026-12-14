@@ -427,7 +427,7 @@
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div id="admin-hero-actions" class="flex flex-wrap items-center gap-2.5 shrink-0">
           <button id="btn-open-csv-modal" type="button" class="px-4 py-2.5 rounded-full liquid-pill hover:bg-white/20 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all">
             <i data-lucide="upload" class="w-4 h-4 text-brand-300"></i>
             <span>Importar CSV</span>
@@ -475,6 +475,7 @@
         </form>
       </div>
 
+      <div id="admin-protected-workspace" class="space-y-6">
       <!-- KPI Strip -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="liquid-glass-light rounded-3xl p-5 flex items-center gap-4">
@@ -569,6 +570,7 @@
         <div id="admin-empty-state" class="hidden p-10 text-center text-sm text-slatex-500">
           No hay refacciones que coincidan con tu filtro.
         </div>
+      </div>
       </div>
     </section>
   </div><!-- /#admin-view -->
@@ -2920,24 +2922,33 @@
           renderStore();
         }
       } catch (_) {}
-      const { data: { session } } = await sbClient.auth.getSession();
-      if (session && session.user) {
-        authCtrl.classList.remove('hidden'); loginCard.classList.add('hidden'); emailEl.textContent = session.user.email;
-      } else {
-        authCtrl.classList.add('hidden'); loginCard.classList.remove('hidden');
+      const adminWorkspace = document.getElementById('admin-protected-workspace');
+      const adminHeroActions = document.getElementById('admin-hero-actions');
+
+      function applyAdminAuthUI(user) {
+        const loggedIn = Boolean(user);
+        authCtrl.classList.toggle('hidden', !loggedIn);
+        loginCard.classList.toggle('hidden', loggedIn);
+        if (adminWorkspace) adminWorkspace.classList.toggle('hidden', !loggedIn);
+        if (adminHeroActions) adminHeroActions.classList.toggle('hidden', !loggedIn);
+        emailEl.textContent = user ? user.email : '';
       }
+
+      const { data: { session } } = await sbClient.auth.getSession();
+      applyAdminAuthUI(session ? session.user : null);
+
       document.getElementById('supabase-login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = document.getElementById('sb-login-email').value.trim();
         const password = document.getElementById('sb-login-password').value;
         const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
         if (error) { showToast('Error al iniciar sesión: ' + error.message); return; }
-        authCtrl.classList.remove('hidden'); loginCard.classList.add('hidden'); emailEl.textContent = data.user.email;
+        applyAdminAuthUI(data.user);
         showToast('Sesión de administrador iniciada');
       });
       document.getElementById('btn-supabase-logout').addEventListener('click', async () => {
         await sbClient.auth.signOut();
-        authCtrl.classList.add('hidden'); loginCard.classList.remove('hidden');
+        applyAdminAuthUI(null);
         showToast('Sesión cerrada');
       });
     }
