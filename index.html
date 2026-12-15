@@ -664,14 +664,14 @@
       </div>
 
       <div class="p-5 sm:p-6 space-y-5">
-        <!-- Sub-tabs: Rastrear por Folio | Mi Cuenta -->
+        <!-- Sub-tabs: Mi Cuenta / Historial | Rastrear por Folio -->
         <div class="inline-flex items-center p-1 rounded-full bg-slatex-100 border border-slatex-200/80">
-          <button id="btn-portal-tab-track" type="button" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slatex-900 text-white shadow-sm transition-all">Rastrear por Folio</button>
-          <button id="btn-portal-tab-account" type="button" class="px-4 py-1.5 rounded-full text-xs font-bold text-slatex-600 hover:text-slatex-900 transition-all">Mi Cuenta / Historial</button>
+          <button id="btn-portal-tab-account" type="button" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slatex-900 text-white shadow-sm transition-all">Mi Cuenta / Historial</button>
+          <button id="btn-portal-tab-track" type="button" class="px-4 py-1.5 rounded-full text-xs font-bold text-slatex-600 hover:text-slatex-900 transition-all">Rastrear por Folio</button>
         </div>
 
-        <!-- Tab 1: Track by Folio + Phone -->
-        <div id="portal-panel-track" class="space-y-4">
+        <!-- Tab 2: Track by Folio + Phone -->
+        <div id="portal-panel-track" class="hidden space-y-4">
           <form id="track-order-form" class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2.5 items-end">
             <div>
               <label class="block text-[11px] font-bold text-slatex-600 mb-1">Folio de pedido</label>
@@ -689,7 +689,7 @@
         </div>
 
         <!-- Tab 2: Customer Account (Login / Register / My Orders) -->
-        <div id="portal-panel-account" class="hidden space-y-4">
+        <div id="portal-panel-account" class="space-y-4">
           <div id="customer-auth-box" class="bg-slatex-50 rounded-3xl p-5 border border-slatex-200/80 space-y-4">
             <div class="flex items-center justify-between gap-2">
               <h4 id="customer-auth-title" class="text-sm font-extrabold text-slatex-900">Inicia sesión como cliente</h4>
@@ -2332,7 +2332,7 @@
 
       const items = entries.map(([id, qty]) => {
         const p = PARTS.find((item) => item.id === id);
-        return p ? { id: p.id, partNumber: p.partNumber, name: p.name, qty, price: Number(p.price) } : null;
+        return p ? { id: p.id, partNumber: p.partNumber, name: p.name, qty, price: Number(p.price), image: p.image || './assets/part_oil_filter.jpg' } : null;
       }).filter(Boolean);
 
       const subtotal = items.reduce((s, it) => s + it.price * it.qty, 0);
@@ -3552,6 +3552,49 @@
     document.getElementById('btn-admin-tab-orders').addEventListener('click', () => switchAdminSubtab('orders'));
     document.getElementById('btn-refresh-orders').addEventListener('click', () => loadOrdersFromSupabase());
 
+    function formatOrderDateTime(isoStr) {
+      if (!isoStr) return '';
+      try {
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return isoStr.slice(0, 16).replace('T', ' ');
+        return d.toLocaleString('es-MX', {
+          timeZone: 'America/Mexico_City',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true
+        });
+      } catch (_) {
+        return isoStr.slice(0, 16).replace('T', ' ');
+      }
+    }
+
+    function renderOrderItemsWithThumbs(items) {
+      if (!Array.isArray(items) || items.length === 0) {
+        return '<p class="text-xs text-slatex-400 italic">Sin piezas registradas</p>';
+      }
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${items.map((it) => {
+            const matched = PARTS.find((p) => p.id === it.id || (it.partNumber && p.partNumber === it.partNumber));
+            const thumb = it.image || (matched && matched.image) || './assets/part_oil_filter.jpg';
+            const sub = Number(it.price || 0) * Number(it.qty || 1);
+            return `
+              <div class="flex items-center gap-2.5 bg-white/90 rounded-2xl p-2 border border-slatex-200/70">
+                <img src="${thumb}" alt="${(it.name || 'Pieza').replace(/"/g, '&quot;')}" class="w-10 h-10 rounded-xl object-cover bg-slatex-100 border border-slatex-200/60 shrink-0" />
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-bold text-slatex-900 truncate">${it.qty}x ${it.name || ''}</p>
+                  <p class="text-[10px] text-slatex-500 font-mono truncate">${it.partNumber || ''} · ${formatMXN(sub)}</p>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
     const ORDER_STATUS_OPTIONS = [
       { value: 'nuevo', label: 'Nuevo' },
       { value: 'confirmado', label: 'Confirmado' },
@@ -3571,8 +3614,8 @@
         return;
       }
       listEl.innerHTML = ADMIN_ORDERS.map((o) => {
-        const itemsList = Array.isArray(o.items) ? o.items.map((it) => `${it.qty}x ${it.name} (${it.partNumber})`).join(', ') : '';
-        const dateStr = (o.created_at || '').slice(0, 16).replace('T', ' ');
+        const itemsHtml = renderOrderItemsWithThumbs(o.items);
+        const dateStr = formatOrderDateTime(o.created_at);
         const normalizedStatus = o.order_status === 'enviado' ? 'en_ruta' : o.order_status;
         return `
           <div class="liquid-glass-light rounded-3xl p-5 space-y-3">
@@ -3590,7 +3633,7 @@
                 <p class="text-[11px] text-slatex-500">Envío: ${Number(o.shipping_cost) === 0 ? 'Gratis' : formatMXN(o.shipping_cost)} · ${o.payment_method}</p>
               </div>
             </div>
-            <p class="text-xs text-slatex-700 bg-white/80 rounded-2xl px-3.5 py-2 border border-slatex-200/70"><strong>Piezas:</strong> ${itemsList}</p>
+            <div class="space-y-1.5"><span class="text-[11px] font-bold text-slatex-500">Piezas del pedido:</span>${itemsHtml}</div>
 
             <!-- Paquetería y guía para rastreo del cliente -->
             <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] gap-2 items-center bg-slatex-50/80 p-3 rounded-2xl border border-slatex-200/70">
@@ -3761,8 +3804,8 @@
         const st = o.order_status === 'enviado' ? 'en_ruta' : (o.order_status || 'nuevo');
         const isCanceled = st === 'cancelado';
         const activeIdx = st === 'nuevo' ? 0 : steps.findIndex((s) => s.key === st);
-        const itemsList = Array.isArray(o.items) ? o.items.map((it) => `${it.qty}x ${it.name}`).join(', ') : '';
-        const dateStr = (o.created_at || '').slice(0, 10);
+        const itemsHtml = renderOrderItemsWithThumbs(o.items);
+        const dateStr = formatOrderDateTime(o.created_at);
 
         const timelineHtml = isCanceled
           ? '<div class="px-3.5 py-2 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">Pedido cancelado</div>'
@@ -3804,7 +3847,7 @@
             </div>
             ${timelineHtml}
             ${trackingHtml}
-            <p class="text-[11px] text-slatex-600 bg-slatex-50 rounded-2xl px-3 py-2"><strong>Piezas:</strong> ${itemsList}</p>
+            <div class="space-y-1.5">${itemsHtml}</div>
           </div>
         `;
       }
@@ -3909,7 +3952,7 @@
 
       // Customer Portal Modal Controls
       const portalModal = document.getElementById('customer-portal-modal');
-      const openPortal = (tab = 'track') => {
+      const openPortal = (tab = 'account') => {
         portalModal.classList.remove('hidden');
         portalModal.classList.add('flex');
         switchPortalTab(tab);
@@ -3931,7 +3974,7 @@
           : 'px-4 py-1.5 rounded-full text-xs font-bold text-slatex-600 hover:text-slatex-900 transition-all';
       }
 
-      document.getElementById('btn-open-account').addEventListener('click', () => openPortal(sbCurrentUser ? 'account' : 'track'));
+      document.getElementById('btn-open-account').addEventListener('click', () => openPortal('account'));
       document.getElementById('btn-close-customer-portal').addEventListener('click', closePortal);
       portalModal.addEventListener('click', (e) => { if (e.target === portalModal) closePortal(); });
       document.getElementById('btn-portal-tab-track').addEventListener('click', () => switchPortalTab('track'));
