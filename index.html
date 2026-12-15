@@ -14,6 +14,8 @@
     const SUPABASE_URL = 'https://mgauycicuiphtnmrfvib.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_y4FyVtdAgeEB1A11_6BSVA_usPfNbxF';
     const VEHICLES_JSON_URL = './data/vehicles-mx.json';
+    const WHATSAPP_NUMBER = '522821187233';
+    const MERCADOPAGO_PAYMENT_LINK = ''; // Opcional: pega aquí tu link de cobro de Mercado Pago
 
     const sbClient = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -478,6 +480,35 @@
       </div>
 
       <div id="admin-protected-workspace" class="space-y-6">
+      <!-- Sub-navegación Admin: Catálogo vs Pedidos -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex items-center p-1 rounded-full bg-white/85 border border-slatex-200 shadow-sm">
+          <button id="btn-admin-tab-catalog" type="button" class="px-4 py-1.5 rounded-full text-xs font-bold bg-brand-600 text-white transition-all">
+            Catálogo y Proveedores
+          </button>
+          <button id="btn-admin-tab-orders" type="button" class="px-4 py-1.5 rounded-full text-xs font-bold text-slatex-600 hover:text-slatex-900 transition-all inline-flex items-center gap-1.5">
+            <span>Pedidos</span>
+            <span id="admin-orders-badge" class="px-1.5 py-0.2 rounded-full bg-brand-100 text-brand-700 text-[10px]">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Vista Pedidos en Admin -->
+      <div id="admin-orders-section" class="hidden space-y-4">
+        <div class="liquid-glass-light rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slatex-900">Pedidos recibidos en línea</h3>
+            <p class="text-xs text-slatex-500">Actualiza el estado de pago y envío de cada cliente</p>
+          </div>
+          <button id="btn-refresh-orders" type="button" class="h-9 px-4 rounded-full bg-white border border-slatex-200 hover:border-brand-300 text-xs font-semibold text-slatex-700 inline-flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Actualizar</span>
+          </button>
+        </div>
+        <div id="admin-orders-list" class="space-y-3"></div>
+      </div>
+
+      <div id="admin-catalog-section" class="space-y-6">
       <!-- KPI Strip -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="liquid-glass-light rounded-3xl p-5 flex items-center gap-4">
@@ -571,6 +602,7 @@
         </div>
       </div>
       </div>
+      </div>
     </section>
   </div><!-- /#admin-view -->
 
@@ -622,7 +654,115 @@
         </button>
       </div>
 
+      <!-- Paso 1: Lista de refacciones -->
       <div id="cart-items-container" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
+
+      <!-- Paso 2: Formulario de Envío y Pago -->
+      <form id="checkout-form-container" class="hidden flex-1 overflow-y-auto p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <button id="btn-back-to-cart" type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>Volver al carrito</span>
+          </button>
+          <span class="text-[11px] font-semibold text-slatex-400">Paso 2 de 2</span>
+        </div>
+
+        <!-- Método de entrega -->
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slatex-800">Tipo de entrega</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="shipping_method" value="envio_nacional" checked class="peer sr-only" />
+              <div class="p-2.5 rounded-2xl border border-slatex-200 peer-checked:border-brand-600 peer-checked:bg-brand-50/70 text-center transition-all">
+                <p class="text-xs font-bold text-slatex-900">Envío nacional</p>
+                <p class="text-[10px] text-slatex-500">Gratis desde $1,999</p>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="shipping_method" value="recoger_tienda" class="peer sr-only" />
+              <div class="p-2.5 rounded-2xl border border-slatex-200 peer-checked:border-brand-600 peer-checked:bg-brand-50/70 text-center transition-all">
+                <p class="text-xs font-bold text-slatex-900">Recoger en tienda</p>
+                <p class="text-[10px] text-slatex-500">Guadalupe Victoria ($0)</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Datos del cliente -->
+        <div class="space-y-2.5">
+          <label class="block text-xs font-bold text-slatex-800">Tus datos</label>
+          <input id="co-name" type="text" required placeholder="Nombre completo *" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs sm:text-sm focus:outline-none focus:border-brand-500" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="co-phone" type="tel" required placeholder="WhatsApp / Tel. *" class="w-full min-w-0 h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs sm:text-sm focus:outline-none focus:border-brand-500" />
+            <input id="co-email" type="email" placeholder="Correo (opcional)" class="w-full min-w-0 h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs sm:text-sm focus:outline-none focus:border-brand-500" />
+          </div>
+        </div>
+
+        <!-- Dirección de envío -->
+        <div id="co-address-fields" class="space-y-2.5">
+          <label class="block text-xs font-bold text-slatex-800">Dirección de envío (México)</label>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="co-cp" type="text" maxlength="5" placeholder="C.P. *" class="w-full min-w-0 h-10 px-3 rounded-2xl border border-slatex-200 bg-white text-xs font-mono focus:outline-none focus:border-brand-500" />
+            <select id="co-state" class="col-span-2 w-full min-w-0 h-10 px-3 rounded-2xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500"></select>
+          </div>
+          <input id="co-city" type="text" placeholder="Ciudad / Municipio *" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs sm:text-sm focus:outline-none focus:border-brand-500" />
+          <input id="co-address" type="text" placeholder="Calle, número, colonia y referencias *" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs sm:text-sm focus:outline-none focus:border-brand-500" />
+        </div>
+
+        <!-- Método de pago -->
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slatex-800">Método de pago</label>
+          <div class="space-y-1.5">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-2xl border border-slatex-200 cursor-pointer hover:border-brand-300">
+              <input type="radio" name="payment_method" value="mercadopago" checked class="accent-brand-600" />
+              <div class="text-xs">
+                <p class="font-bold text-slatex-900">Pago en línea (Tarjeta / Mercado Pago)</p>
+                <p class="text-[10px] text-slatex-500">Te enviamos tu enlace seguro o abrimos pasarela de pago</p>
+              </div>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-2xl border border-slatex-200 cursor-pointer hover:border-brand-300">
+              <input type="radio" name="payment_method" value="transferencia" class="accent-brand-600" />
+              <div class="text-xs">
+                <p class="font-bold text-slatex-900">Transferencia / SPEI</p>
+                <p class="text-[10px] text-slatex-500">Envía tu comprobante directo por WhatsApp</p>
+              </div>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-2xl border border-slatex-200 cursor-pointer hover:border-brand-300">
+              <input type="radio" name="payment_method" value="whatsapp" class="accent-brand-600" />
+              <div class="text-xs">
+                <p class="font-bold text-slatex-900">Acordar por WhatsApp</p>
+                <p class="text-[10px] text-slatex-500">Confirmamos compatibilidad y envío antes de pagar</p>
+              </div>
+            </label>
+          </div>
+        </div>
+      </form>
+
+      <!-- Paso 3: Confirmación de pedido creado -->
+      <div id="checkout-success-container" class="hidden flex-1 overflow-y-auto p-6 flex flex-col items-center justify-center text-center space-y-4">
+        <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+          <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+        </div>
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600">Pedido registrado</span>
+          <h4 id="co-success-folio" class="text-xl font-extrabold text-slatex-900 mt-0.5 font-mono">VM-000000</h4>
+          <p id="co-success-desc" class="text-xs text-slatex-600 mt-1.5 max-w-xs mx-auto"></p>
+        </div>
+        <div id="co-success-summary" class="w-full p-3.5 rounded-2xl bg-slatex-50 border border-slatex-200 text-xs text-left space-y-1"></div>
+        <div class="w-full space-y-2 pt-1">
+          <a id="co-whatsapp-link" href="#" target="_blank" rel="noopener" class="w-full h-11 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-md transition-colors">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            <span>Enviar pedido por WhatsApp</span>
+          </a>
+          <a id="co-mp-link" href="#" target="_blank" rel="noopener" class="hidden w-full h-10 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors">
+            <i data-lucide="credit-card" class="w-4 h-4"></i>
+            <span>Ir a pagar en línea (Mercado Pago)</span>
+          </a>
+          <button id="btn-new-order-done" type="button" class="w-full h-10 rounded-full border border-slatex-200 text-slatex-600 hover:bg-slatex-50 text-xs font-semibold">
+            Seguir comprando
+          </button>
+        </div>
+      </div>
 
       <div id="cart-footer" class="p-5 bg-slatex-50/90 border-t border-slatex-200 space-y-3">
         <div class="space-y-1.5 text-sm">
@@ -631,21 +771,28 @@
             <span id="cart-subtotal" class="font-medium">$0.00</span>
           </div>
           <div class="flex justify-between text-slatex-600">
-            <span>IVA (16%)</span>
-            <span id="cart-iva" class="font-medium">$0.00</span>
+            <span id="cart-shipping-label">Envío estimado</span>
+            <span id="cart-shipping" class="font-medium">$0.00</span>
           </div>
+          <span id="cart-iva" class="hidden">$0.00</span>
           <div class="flex justify-between text-base font-bold text-slatex-900 pt-2 border-t border-slatex-200">
             <span>Total</span>
             <span id="cart-total" class="text-brand-700">$0.00</span>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <div id="cart-actions-step1" class="grid grid-cols-2 gap-2.5 pt-1">
           <button id="btn-clear-cart" type="button" class="px-4 py-2.5 rounded-full border border-slatex-300 text-slatex-700 hover:bg-slatex-100 text-sm font-semibold transition-colors">
             Vaciar
           </button>
           <button id="btn-confirm-quote" type="button" class="px-4 py-2.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-sm font-semibold shadow-sm transition-all">
-            Generar Folio
+            Continuar pedido
+          </button>
+        </div>
+
+        <div id="cart-actions-step2" class="hidden pt-1">
+          <button id="btn-place-order" type="submit" form="checkout-form-container" class="w-full px-4 py-3 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-sm font-semibold shadow-md transition-all">
+            Confirmar y generar pedido
           </button>
         </div>
       </div>
@@ -1607,10 +1754,14 @@
         `;
       }).join('');
 
-      const iva = subtotal * 0.16;
-      const total = subtotal + iva;
+      const shippingInfo = calcShippingCost(subtotal);
+      const total = subtotal + shippingInfo.cost;
       document.getElementById('cart-subtotal').textContent = formatMXN(subtotal);
-      document.getElementById('cart-iva').textContent = formatMXN(iva);
+      const shipEl = document.getElementById('cart-shipping');
+      const shipLbl = document.getElementById('cart-shipping-label');
+      if (shipEl) shipEl.textContent = shippingInfo.cost === 0 ? 'Gratis ($0.00)' : formatMXN(shippingInfo.cost);
+      if (shipLbl) shipLbl.textContent = shippingInfo.label;
+      document.getElementById('cart-iva').textContent = '$0.00';
       document.getElementById('cart-total').textContent = formatMXN(total);
 
       lucide.createIcons();
@@ -1733,6 +1884,7 @@
     }
 
     function openCart() {
+      setCartStep(1);
       document.getElementById('cart-drawer').classList.remove('hidden');
       renderCart();
     }
@@ -1993,9 +2145,165 @@
       showToast('Lista vaciada');
     });
 
+    const MX_STATES = [
+      'Puebla', 'Ciudad de México', 'Estado de México', 'Tlaxcala', 'Veracruz', 'Hidalgo', 'Morelos', 'Oaxaca',
+      'Aguascalientes', 'Baja California', 'Baja California Sur', 'Campeche', 'Chiapas', 'Chihuahua', 'Coahuila',
+      'Colima', 'Durango', 'Guanajuato', 'Guerrero', 'Jalisco', 'Michoacán', 'Nayarit', 'Nuevo León',
+      'Querétaro', 'Quintana Roo', 'San Luis Potosí', 'Sinaloa', 'Sonora', 'Tabasco', 'Tamaulipas', 'Yucatán', 'Zacatecas'
+    ];
+    const CENTER_STATES = new Set(['Puebla', 'Ciudad de México', 'Estado de México', 'Tlaxcala', 'Veracruz', 'Hidalgo', 'Morelos', 'Oaxaca']);
+    const EXTENDED_STATES = new Set(['Baja California', 'Baja California Sur', 'Sonora', 'Chihuahua', 'Quintana Roo', 'Yucatán', 'Campeche']);
+
+    const coStateEl = document.getElementById('co-state');
+    if (coStateEl) {
+      coStateEl.innerHTML = MX_STATES.map((st) => `<option value="${st}">${st}</option>`).join('');
+      coStateEl.value = 'Puebla';
+      coStateEl.addEventListener('change', renderCart);
+    }
+
+    function calcShippingCost(subtotal) {
+      const methodInput = document.querySelector('input[name="shipping_method"]:checked');
+      const method = methodInput ? methodInput.value : 'envio_nacional';
+      if (subtotal <= 0) return { cost: 0, label: 'Envío estimado' };
+      if (method === 'recoger_tienda') return { cost: 0, label: 'Recoger en tienda' };
+      if (subtotal >= 1999) return { cost: 0, label: 'Envío nacional (Gratis)' };
+      const st = coStateEl ? coStateEl.value : 'Puebla';
+      if (CENTER_STATES.has(st)) return { cost: 129, label: `Envío a ${st}` };
+      if (EXTENDED_STATES.has(st)) return { cost: 219, label: `Envío a ${st}` };
+      return { cost: 179, label: `Envío a ${st}` };
+    }
+
+    function setCartStep(step) {
+      const itemsEl = document.getElementById('cart-items-container');
+      const coForm = document.getElementById('checkout-form-container');
+      const successEl = document.getElementById('checkout-success-container');
+      const footerEl = document.getElementById('cart-footer');
+      const act1 = document.getElementById('cart-actions-step1');
+      const act2 = document.getElementById('cart-actions-step2');
+
+      itemsEl.classList.toggle('hidden', step !== 1);
+      coForm.classList.toggle('hidden', step !== 2);
+      successEl.classList.toggle('hidden', step !== 3);
+      footerEl.classList.toggle('hidden', step === 3);
+      act1.classList.toggle('hidden', step !== 1);
+      act2.classList.toggle('hidden', step !== 2);
+      lucide.createIcons();
+    }
+
+    document.querySelectorAll('input[name="shipping_method"]').forEach((r) => {
+      r.addEventListener('change', () => {
+        const isPickup = r.value === 'recoger_tienda' && r.checked;
+        const addrWrap = document.getElementById('co-address-fields');
+        if (addrWrap) addrWrap.classList.toggle('hidden', isPickup);
+        renderCart();
+      });
+    });
+
     document.getElementById('btn-confirm-quote').addEventListener('click', () => {
+      const entries = Object.entries(state.cart).filter(([, qty]) => qty > 0);
+      if (entries.length === 0) {
+        showToast('Agrega al menos una refacción primero');
+        return;
+      }
+      setCartStep(2);
+    });
+
+    document.getElementById('btn-back-to-cart').addEventListener('click', () => setCartStep(1));
+    document.getElementById('btn-new-order-done').addEventListener('click', () => {
+      setCartStep(1);
+      closeCart();
+    });
+
+    document.getElementById('checkout-form-container').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const entries = Object.entries(state.cart).filter(([, qty]) => qty > 0);
+      if (entries.length === 0) return;
+
+      const shipMethod = document.querySelector('input[name="shipping_method"]:checked')?.value || 'envio_nacional';
+      const payMethod = document.querySelector('input[name="payment_method"]:checked')?.value || 'whatsapp';
+      const customerName = document.getElementById('co-name').value.trim();
+      const customerPhone = document.getElementById('co-phone').value.trim();
+      const customerEmail = document.getElementById('co-email').value.trim();
+      const postalCode = shipMethod === 'recoger_tienda' ? '75040' : document.getElementById('co-cp').value.trim();
+      const stateName = shipMethod === 'recoger_tienda' ? 'Puebla' : (coStateEl ? coStateEl.value : 'Puebla');
+      const city = shipMethod === 'recoger_tienda' ? 'Guadalupe Victoria' : document.getElementById('co-city').value.trim();
+      const address = shipMethod === 'recoger_tienda' ? 'Mostrador Victoria Motors' : document.getElementById('co-address').value.trim();
+
+      if (shipMethod === 'envio_nacional' && (!postalCode || !city || !address)) {
+        showToast('Completa tu código postal, ciudad y dirección de envío');
+        return;
+      }
+
+      const items = entries.map(([id, qty]) => {
+        const p = PARTS.find((item) => item.id === id);
+        return p ? { id: p.id, partNumber: p.partNumber, name: p.name, qty, price: Number(p.price) } : null;
+      }).filter(Boolean);
+
+      const subtotal = items.reduce((s, it) => s + it.price * it.qty, 0);
+      const { cost: shippingCost } = calcShippingCost(subtotal);
+      const total = subtotal + shippingCost;
       const folio = 'VM-' + Math.floor(100000 + Math.random() * 900000);
-      showToast(`Folio ${folio} generado para mostrador`);
+
+      if (sbClient) {
+        try {
+          const { error } = await sbClient.from('orders').insert({
+            folio,
+            customer_name: customerName,
+            customer_phone: customerPhone,
+            customer_email: customerEmail,
+            shipping_method: shipMethod,
+            postal_code: postalCode,
+            state: stateName,
+            city,
+            address,
+            payment_method: payMethod,
+            payment_status: 'pendiente',
+            order_status: 'nuevo',
+            subtotal,
+            shipping_cost: shippingCost,
+            total,
+            items
+          });
+          if (error) throw error;
+        } catch (err) {
+          showToast('Aviso: ' + (err.message || 'No se pudo guardar en la nube, enviando por WhatsApp'));
+        }
+      }
+
+      const lines = items.map((it) => `• ${it.qty}x ${it.name} (${it.partNumber}) - ${formatMXN(it.price * it.qty)}`).join('\n');
+      const deliveryTxt = shipMethod === 'recoger_tienda'
+        ? 'Recoger en tienda (Guadalupe Victoria, Puebla)'
+        : `Envío a ${address}, ${city}, ${stateName} C.P. ${postalCode}`;
+      const payLabel = payMethod === 'mercadopago' ? 'Pago en línea (Tarjeta / Mercado Pago)' : (payMethod === 'transferencia' ? 'Transferencia / SPEI' : 'Acordar por WhatsApp');
+      const waMsg = `Hola Victoria Motors, confirmo mi pedido *${folio}*:\n\n*Cliente:* ${customerName} (${customerPhone})\n*Entrega:* ${deliveryTxt}\n*Pago:* ${payLabel}\n\n*Piezas:*\n${lines}\n\n*Subtotal:* ${formatMXN(subtotal)}\n*Envío:* ${formatMXN(shippingCost)}\n*Total:* ${formatMXN(total)}`;
+      const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMsg)}`;
+
+      document.getElementById('co-success-folio').textContent = folio;
+      document.getElementById('co-success-desc').textContent = payMethod === 'mercadopago'
+        ? 'Tu pedido quedó registrado. Envía tu folio por WhatsApp o abre el enlace de pago en línea.'
+        : 'Tu pedido quedó guardado. Envía el resumen por WhatsApp para confirmar tu entrega.';
+      document.getElementById('co-success-summary').innerHTML = `
+        <div><strong>Cliente:</strong> ${customerName}</div>
+        <div><strong>Entrega:</strong> ${deliveryTxt}</div>
+        <div><strong>Total:</strong> <span class="text-brand-700 font-bold">${formatMXN(total)}</span> (Envío: ${shippingCost === 0 ? 'Gratis' : formatMXN(shippingCost)})</div>
+      `;
+      document.getElementById('co-whatsapp-link').href = waUrl;
+      const mpLinkEl = document.getElementById('co-mp-link');
+      if (mpLinkEl) {
+        if (payMethod === 'mercadopago' && MERCADOPAGO_PAYMENT_LINK) {
+          mpLinkEl.href = MERCADOPAGO_PAYMENT_LINK;
+          mpLinkEl.classList.remove('hidden');
+        } else {
+          mpLinkEl.classList.add('hidden');
+        }
+      }
+
+      state.cart = {};
+      saveCart();
+      renderCart();
+      renderCatalog();
+      setCartStep(3);
+      showToast(`Pedido ${folio} registrado`);
     });
 
     document.getElementById('detail-modal').addEventListener('click', (e) => {
@@ -3121,6 +3429,109 @@
       } catch (_) {}
     }
 
+    let ADMIN_ORDERS = [];
+
+    function switchAdminSubtab(tab) {
+      const catSec = document.getElementById('admin-catalog-section');
+      const ordSec = document.getElementById('admin-orders-section');
+      const btnCat = document.getElementById('btn-admin-tab-catalog');
+      const btnOrd = document.getElementById('btn-admin-tab-orders');
+      const isOrders = tab === 'orders';
+      if (catSec) catSec.classList.toggle('hidden', isOrders);
+      if (ordSec) ordSec.classList.toggle('hidden', !isOrders);
+      if (btnCat) {
+        btnCat.className = isOrders
+          ? 'px-4 py-1.5 rounded-full text-xs font-bold text-slatex-600 hover:text-slatex-900 transition-all'
+          : 'px-4 py-1.5 rounded-full text-xs font-bold bg-brand-600 text-white transition-all';
+      }
+      if (btnOrd) {
+        btnOrd.className = isOrders
+          ? 'px-4 py-1.5 rounded-full text-xs font-bold bg-brand-600 text-white transition-all inline-flex items-center gap-1.5'
+          : 'px-4 py-1.5 rounded-full text-xs font-bold text-slatex-600 hover:text-slatex-900 transition-all inline-flex items-center gap-1.5';
+      }
+      if (isOrders && sbClient && sbAdminUser) loadOrdersFromSupabase();
+    }
+
+    document.getElementById('btn-admin-tab-catalog').addEventListener('click', () => switchAdminSubtab('catalog'));
+    document.getElementById('btn-admin-tab-orders').addEventListener('click', () => switchAdminSubtab('orders'));
+    document.getElementById('btn-refresh-orders').addEventListener('click', () => loadOrdersFromSupabase());
+
+    function renderAdminOrders() {
+      const badge = document.getElementById('admin-orders-badge');
+      const listEl = document.getElementById('admin-orders-list');
+      if (badge) badge.textContent = ADMIN_ORDERS.length;
+      if (!listEl) return;
+      if (ADMIN_ORDERS.length === 0) {
+        listEl.innerHTML = '<div class="liquid-glass-light rounded-3xl p-10 text-center text-sm text-slatex-500">Aún no hay pedidos registrados en la tienda.</div>';
+        return;
+      }
+      listEl.innerHTML = ADMIN_ORDERS.map((o) => {
+        const itemsList = Array.isArray(o.items) ? o.items.map((it) => `${it.qty}x ${it.name} (${it.partNumber})`).join(', ') : '';
+        const dateStr = (o.created_at || '').slice(0, 16).replace('T', ' ');
+        return `
+          <div class="liquid-glass-light rounded-3xl p-5 space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-800">${o.folio}</span>
+                  <span class="text-xs text-slatex-400">${dateStr}</span>
+                </div>
+                <h4 class="text-sm font-bold text-slatex-900 mt-1">${o.customer_name} · <span class="text-brand-700">${o.customer_phone}</span></h4>
+                <p class="text-xs text-slatex-500">${o.shipping_method === 'recoger_tienda' ? 'Recoger en tienda' : `${o.address}, ${o.city}, ${o.state} C.P. ${o.postal_code}`}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-base font-extrabold text-slatex-900">${formatMXN(o.total)}</p>
+                <p class="text-[11px] text-slatex-500">Envío: ${Number(o.shipping_cost) === 0 ? 'Gratis' : formatMXN(o.shipping_cost)} · ${o.payment_method}</p>
+              </div>
+            </div>
+            <p class="text-xs text-slatex-700 bg-white/80 rounded-2xl px-3.5 py-2 border border-slatex-200/70"><strong>Piezas:</strong> ${itemsList}</p>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <select data-order-status="${o.id}" class="ord-status-sel h-8 px-3 rounded-full border border-slatex-200 bg-white text-xs font-semibold text-slatex-700">
+                  ${['nuevo', 'confirmado', 'enviado', 'entregado', 'cancelado'].map((s) => `<option value="${s}" ${o.order_status === s ? 'selected' : ''}>Pedido: ${s}</option>`).join('')}
+                </select>
+                <select data-pay-status="${o.id}" class="pay-status-sel h-8 px-3 rounded-full border border-slatex-200 bg-white text-xs font-semibold text-slatex-700">
+                  ${['pendiente', 'por_confirmar', 'pagado'].map((s) => `<option value="${s}" ${o.payment_status === s ? 'selected' : ''}>Pago: ${s}</option>`).join('')}
+                </select>
+              </div>
+              <a href="https://wa.me/52${(o.customer_phone || '').replace(/\D/g, '')}" target="_blank" rel="noopener" class="h-8 px-3.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                <span>WhatsApp cliente</span>
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    async function loadOrdersFromSupabase() {
+      if (!sbClient || !sbAdminUser) return;
+      try {
+        const { data, error } = await sbClient.from('orders').select('*').order('created_at', { ascending: false });
+        if (!error && Array.isArray(data)) {
+          ADMIN_ORDERS = data;
+          renderAdminOrders();
+        }
+      } catch (_) {}
+    }
+
+    document.getElementById('admin-orders-list').addEventListener('change', async (e) => {
+      const ordSel = e.target.closest('.ord-status-sel');
+      if (ordSel && sbClient && sbAdminUser) {
+        const id = ordSel.getAttribute('data-order-status');
+        const { error } = await sbClient.from('orders').update({ order_status: ordSel.value }).eq('id', id);
+        showToast(error ? 'Error al actualizar pedido' : 'Estado de pedido actualizado');
+        return;
+      }
+      const paySel = e.target.closest('.pay-status-sel');
+      if (paySel && sbClient && sbAdminUser) {
+        const id = paySel.getAttribute('data-pay-status');
+        const { error } = await sbClient.from('orders').update({ payment_status: paySel.value }).eq('id', id);
+        showToast(error ? 'Error al actualizar pago' : 'Estado de pago actualizado');
+      }
+    });
+
     async function loadAdminDataFromSupabase() {
       if (!sbClient || !sbAdminUser) return;
       try {
@@ -3155,6 +3566,7 @@
           });
         });
 
+        loadOrdersFromSupabase();
         if (partsRes.data) {
           PARTS = partsRes.data.map((r) => ({
             id: r.id,
