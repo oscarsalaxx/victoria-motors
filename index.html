@@ -22,7 +22,12 @@
       : null;
 
     let EXTERNAL_VEHICLES = null;
+    const ADMIN_EMAIL = 'hernandezsalasoscareduardo1@gmail.com';
+    let sbCurrentUser = null;
     let sbAdminUser = null;
+    function isAdminUser(user) {
+      return Boolean(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+    }
     let formPendingImageFile = null;
     async function loadExternalVehiclesCatalog() {
       try {
@@ -218,8 +223,8 @@
         </div>
 
         <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <!-- Mode Switcher: Tienda / Admin -->
-          <div class="inline-flex items-center p-1 rounded-full liquid-pill">
+          <!-- Mode Switcher: Tienda / Admin (solo visible para Admin autenticado) -->
+          <div id="view-switcher-wrap" class="hidden items-center p-1 rounded-full liquid-pill">
             <button id="btn-view-client" type="button" class="px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-slatex-900 shadow-sm">
               Tienda
             </button>
@@ -228,6 +233,11 @@
               <span>Admin</span>
             </button>
           </div>
+
+          <button id="btn-open-account" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full liquid-pill text-slatex-100 hover:text-white hover:border-brand-400/50 text-xs font-semibold transition-all">
+            <i data-lucide="package-search" class="w-3.5 h-3.5 text-brand-300"></i>
+            <span id="account-btn-label" class="hidden sm:inline">Mis pedidos</span>
+          </button>
 
           <button id="btn-open-cart" type="button" class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-brand-950/40 transition-all hover:scale-[1.02]">
             <i data-lucide="shopping-bag" class="w-4 h-4"></i>
@@ -613,6 +623,8 @@
         <span class="text-white font-bold tracking-tight">VICTORIA <span class="text-brand-400">MOTORS</span></span>
         <span class="hidden sm:inline text-slatex-600">·</span>
         <span class="text-slatex-400">Envíos a todo México · Guadalupe Victoria, Puebla · Tel. 282 690 46 95</span>
+        <span class="hidden sm:inline text-slatex-700">·</span>
+        <button id="btn-footer-admin-access" type="button" class="text-[11px] text-slatex-500 hover:text-brand-300 transition-colors">Acceso Admin</button>
       </div>
 
       <!-- Social Media Icons -->
@@ -632,6 +644,90 @@
       </div>
     </div>
   </footer>
+
+  <!-- Customer Account & Shipment Tracking Modal -->
+  <div id="customer-portal-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slatex-950/70 backdrop-blur-md">
+    <div class="bg-white/95 backdrop-blur-xl rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-white/60 animate-fade-up">
+      <div class="sticky top-0 z-10 px-5 sm:px-6 py-4 bg-white/90 backdrop-blur-md border-b border-slatex-200/70 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-brand-100 text-brand-700 flex items-center justify-center">
+            <i data-lucide="truck" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slatex-900">Rastreo y Mis Pedidos</h3>
+            <p class="text-[11px] text-slatex-500">Consulta la ruta de tu paquete o inicia sesión</p>
+          </div>
+        </div>
+        <button id="btn-close-customer-portal" type="button" class="w-8 h-8 rounded-full hover:bg-slatex-100 flex items-center justify-center text-slatex-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5">
+        <!-- Sub-tabs: Rastrear por Folio | Mi Cuenta -->
+        <div class="inline-flex items-center p-1 rounded-full bg-slatex-100 border border-slatex-200/80">
+          <button id="btn-portal-tab-track" type="button" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slatex-900 text-white shadow-sm transition-all">Rastrear por Folio</button>
+          <button id="btn-portal-tab-account" type="button" class="px-4 py-1.5 rounded-full text-xs font-bold text-slatex-600 hover:text-slatex-900 transition-all">Mi Cuenta / Historial</button>
+        </div>
+
+        <!-- Tab 1: Track by Folio + Phone -->
+        <div id="portal-panel-track" class="space-y-4">
+          <form id="track-order-form" class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2.5 items-end">
+            <div>
+              <label class="block text-[11px] font-bold text-slatex-600 mb-1">Folio de pedido</label>
+              <input id="track-folio-input" type="text" required placeholder="Ej. VM-482910" class="w-full min-w-0 h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs font-semibold uppercase focus:outline-none focus:border-brand-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slatex-600 mb-1">Teléfono registrado</label>
+              <input id="track-phone-input" type="tel" required placeholder="Ej. 2821187233" class="w-full min-w-0 h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs font-semibold focus:outline-none focus:border-brand-500" />
+            </div>
+            <button type="submit" class="h-10 px-5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition-all whitespace-nowrap">
+              Rastrear
+            </button>
+          </form>
+          <div id="track-order-result"></div>
+        </div>
+
+        <!-- Tab 2: Customer Account (Login / Register / My Orders) -->
+        <div id="portal-panel-account" class="hidden space-y-4">
+          <div id="customer-auth-box" class="bg-slatex-50 rounded-3xl p-5 border border-slatex-200/80 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h4 id="customer-auth-title" class="text-sm font-extrabold text-slatex-900">Inicia sesión como cliente</h4>
+              <button id="btn-toggle-customer-signup" type="button" class="text-xs font-bold text-brand-700 hover:underline">¿No tienes cuenta? Regístrate</button>
+            </div>
+            <form id="customer-auth-form" class="space-y-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slatex-600 mb-1">Correo electrónico</label>
+                <input id="cust-auth-email" type="email" required placeholder="tu@correo.com" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slatex-600 mb-1">Contraseña</label>
+                <input id="cust-auth-password" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+              </div>
+              <button id="btn-cust-auth-submit" type="submit" class="w-full h-10 rounded-full bg-slatex-900 hover:bg-brand-600 text-white text-xs font-bold transition-all">
+                Iniciar sesión
+              </button>
+            </form>
+          </div>
+
+          <div id="customer-orders-box" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-brand-50/70 border border-brand-200/70 rounded-2xl px-4 py-3">
+              <div class="text-xs">
+                <span class="text-slatex-500">Conectado como:</span>
+                <strong id="customer-user-email" class="text-slatex-900 ml-1"></strong>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-customer-goto-admin" type="button" class="hidden px-3 py-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold">Ir a Admin</button>
+                <button id="btn-customer-refresh-orders" type="button" class="px-3 py-1.5 rounded-full bg-white border border-slatex-200 text-slatex-700 hover:bg-slatex-50 text-[11px] font-semibold">Actualizar</button>
+                <button id="btn-customer-logout" type="button" class="px-3 py-1.5 rounded-full bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-semibold">Salir</button>
+              </div>
+            </div>
+            <div id="customer-orders-list" class="space-y-3"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Product Detail Modal -->
   <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slatex-950/70 backdrop-blur-md">
@@ -2248,6 +2344,7 @@
         try {
           const { error } = await sbClient.from('orders').insert({
             folio,
+            user_id: sbCurrentUser ? sbCurrentUser.id : null,
             customer_name: customerName,
             customer_phone: customerPhone,
             customer_email: customerEmail,
@@ -3398,11 +3495,10 @@
     });
 
     startDynamicHeroText();
-    try {
-      const savedView = localStorage.getItem('victoria_active_view');
-      if (savedView === 'admin') setView('admin');
-      else syncAll();
-    } catch (_) {
+    const wantsAdminRoute = window.location.search.includes('admin=1') || window.location.hash === '#admin';
+    if (wantsAdminRoute) {
+      setView('admin');
+    } else {
       syncAll();
     }
 
@@ -3456,6 +3552,15 @@
     document.getElementById('btn-admin-tab-orders').addEventListener('click', () => switchAdminSubtab('orders'));
     document.getElementById('btn-refresh-orders').addEventListener('click', () => loadOrdersFromSupabase());
 
+    const ORDER_STATUS_OPTIONS = [
+      { value: 'nuevo', label: 'Nuevo' },
+      { value: 'confirmado', label: 'Confirmado' },
+      { value: 'empacado', label: 'Empacado' },
+      { value: 'en_ruta', label: 'En ruta' },
+      { value: 'entregado', label: 'Entregado' },
+      { value: 'cancelado', label: 'Cancelado' }
+    ];
+
     function renderAdminOrders() {
       const badge = document.getElementById('admin-orders-badge');
       const listEl = document.getElementById('admin-orders-list');
@@ -3468,6 +3573,7 @@
       listEl.innerHTML = ADMIN_ORDERS.map((o) => {
         const itemsList = Array.isArray(o.items) ? o.items.map((it) => `${it.qty}x ${it.name} (${it.partNumber})`).join(', ') : '';
         const dateStr = (o.created_at || '').slice(0, 16).replace('T', ' ');
+        const normalizedStatus = o.order_status === 'enviado' ? 'en_ruta' : o.order_status;
         return `
           <div class="liquid-glass-light rounded-3xl p-5 space-y-3">
             <div class="flex flex-wrap items-start justify-between gap-3">
@@ -3485,10 +3591,21 @@
               </div>
             </div>
             <p class="text-xs text-slatex-700 bg-white/80 rounded-2xl px-3.5 py-2 border border-slatex-200/70"><strong>Piezas:</strong> ${itemsList}</p>
+
+            <!-- Paquetería y guía para rastreo del cliente -->
+            <div class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] gap-2 items-center bg-slatex-50/80 p-3 rounded-2xl border border-slatex-200/70">
+              <input data-track-carrier="${o.id}" type="text" value="${(o.carrier || '').replace(/"/g, '&quot;')}" placeholder="Paquetería (Estafeta, DHL...)" class="w-full min-w-0 h-8 px-3 rounded-xl border border-slatex-200 bg-white text-xs" />
+              <input data-track-number="${o.id}" type="text" value="${(o.tracking_number || '').replace(/"/g, '&quot;')}" placeholder="N° de guía" class="w-full min-w-0 h-8 px-3 rounded-xl border border-slatex-200 bg-white text-xs font-mono" />
+              <input data-track-url="${o.id}" type="url" value="${(o.tracking_url || '').replace(/"/g, '&quot;')}" placeholder="Enlace de rastreo (opcional)" class="w-full min-w-0 h-8 px-3 rounded-xl border border-slatex-200 bg-white text-xs" />
+              <button type="button" data-save-tracking="${o.id}" class="btn-save-tracking h-8 px-3.5 rounded-full bg-slatex-900 hover:bg-brand-600 text-white text-xs font-semibold whitespace-nowrap transition-all">
+                Guardar guía
+              </button>
+            </div>
+
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <div class="flex flex-wrap items-center gap-2">
                 <select data-order-status="${o.id}" class="ord-status-sel h-8 px-3 rounded-full border border-slatex-200 bg-white text-xs font-semibold text-slatex-700">
-                  ${['nuevo', 'confirmado', 'enviado', 'entregado', 'cancelado'].map((s) => `<option value="${s}" ${o.order_status === s ? 'selected' : ''}>Pedido: ${s}</option>`).join('')}
+                  ${ORDER_STATUS_OPTIONS.map((s) => `<option value="${s.value}" ${normalizedStatus === s.value ? 'selected' : ''}>Ruta: ${s.label}</option>`).join('')}
                 </select>
                 <select data-pay-status="${o.id}" class="pay-status-sel h-8 px-3 rounded-full border border-slatex-200 bg-white text-xs font-semibold text-slatex-700">
                   ${['pendiente', 'por_confirmar', 'pagado'].map((s) => `<option value="${s}" ${o.payment_status === s ? 'selected' : ''}>Pago: ${s}</option>`).join('')}
@@ -3520,16 +3637,38 @@
       const ordSel = e.target.closest('.ord-status-sel');
       if (ordSel && sbClient && sbAdminUser) {
         const id = ordSel.getAttribute('data-order-status');
-        const { error } = await sbClient.from('orders').update({ order_status: ordSel.value }).eq('id', id);
-        showToast(error ? 'Error al actualizar pedido' : 'Estado de pedido actualizado');
+        const { error } = await sbClient.from('orders').update({
+          order_status: ordSel.value,
+          updated_at: new Date().toISOString()
+        }).eq('id', id);
+        showToast(error ? 'Error al actualizar pedido' : 'Etapa de ruta actualizada');
         return;
       }
       const paySel = e.target.closest('.pay-status-sel');
       if (paySel && sbClient && sbAdminUser) {
         const id = paySel.getAttribute('data-pay-status');
-        const { error } = await sbClient.from('orders').update({ payment_status: paySel.value }).eq('id', id);
+        const { error } = await sbClient.from('orders').update({
+          payment_status: paySel.value,
+          updated_at: new Date().toISOString()
+        }).eq('id', id);
         showToast(error ? 'Error al actualizar pago' : 'Estado de pago actualizado');
       }
+    });
+
+    document.getElementById('admin-orders-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('.btn-save-tracking');
+      if (!btn || !sbClient || !sbAdminUser) return;
+      const id = btn.getAttribute('data-save-tracking');
+      const carrier = (document.querySelector(`[data-track-carrier="${id}"]`)?.value || '').trim();
+      const trackingNumber = (document.querySelector(`[data-track-number="${id}"]`)?.value || '').trim();
+      const trackingUrl = (document.querySelector(`[data-track-url="${id}"]`)?.value || '').trim();
+      const { error } = await sbClient.from('orders').update({
+        carrier,
+        tracking_number: trackingNumber,
+        tracking_url: trackingUrl,
+        updated_at: new Date().toISOString()
+      }).eq('id', id);
+      showToast(error ? 'Error al guardar guía: ' + error.message : 'Datos de envío y guía guardados');
     });
 
     async function loadAdminDataFromSupabase() {
@@ -3609,17 +3748,130 @@
       const adminWorkspace = document.getElementById('admin-protected-workspace');
       const adminHeroActions = document.getElementById('admin-hero-actions');
 
+      const switcherWrap = document.getElementById('view-switcher-wrap');
+      const accountBtnLabel = document.getElementById('account-btn-label');
+
+      function renderTrackingCard(o) {
+        const steps = [
+          { key: 'confirmado', label: 'Confirmado', icon: 'check-circle-2' },
+          { key: 'empacado', label: 'Empacado', icon: 'package' },
+          { key: 'en_ruta', label: 'En ruta', icon: 'truck' },
+          { key: 'entregado', label: 'Entregado', icon: 'home' }
+        ];
+        const st = o.order_status === 'enviado' ? 'en_ruta' : (o.order_status || 'nuevo');
+        const isCanceled = st === 'cancelado';
+        const activeIdx = st === 'nuevo' ? 0 : steps.findIndex((s) => s.key === st);
+        const itemsList = Array.isArray(o.items) ? o.items.map((it) => `${it.qty}x ${it.name}`).join(', ') : '';
+        const dateStr = (o.created_at || '').slice(0, 10);
+
+        const timelineHtml = isCanceled
+          ? '<div class="px-3.5 py-2 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">Pedido cancelado</div>'
+          : `<div class="grid grid-cols-4 gap-1.5 pt-1">
+              ${steps.map((s, idx) => {
+                const done = idx <= activeIdx;
+                return `
+                  <div class="flex flex-col items-center text-center gap-1">
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center border ${done ? 'bg-brand-600 border-brand-600 text-white shadow-sm' : 'bg-slatex-100 border-slatex-200 text-slatex-400'}">
+                      <i data-lucide="${s.icon}" class="w-3.5 h-3.5"></i>
+                    </div>
+                    <span class="text-[10px] font-bold ${done ? 'text-brand-700' : 'text-slatex-400'}">${s.label}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>`;
+
+        const trackingHtml = (o.carrier || o.tracking_number)
+          ? `<div class="flex flex-wrap items-center justify-between gap-2 bg-brand-50/70 border border-brand-200/70 rounded-2xl px-3.5 py-2.5 text-xs">
+              <div>
+                <span class="text-slatex-500">Paquetería:</span> <strong class="text-slatex-900">${o.carrier || 'Por asignar'}</strong>
+                ${o.tracking_number ? `<span class="mx-1.5 text-slatex-300">·</span><span class="text-slatex-500">Guía:</span> <strong class="font-mono text-brand-700">${o.tracking_number}</strong>` : ''}
+              </div>
+              ${o.tracking_url ? `<a href="${o.tracking_url}" target="_blank" rel="noopener" class="px-3 py-1 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold">Rastrear envío</a>` : ''}
+            </div>`
+          : `<p class="text-[11px] text-slatex-500 italic">La guía de paquetería se publicará aquí en cuanto salga tu paquete.</p>`;
+
+        return `
+          <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slatex-200/80 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-800">${o.folio}</span>
+                <span class="text-[11px] text-slatex-400 ml-2">${dateStr}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-sm font-extrabold text-slatex-900">${formatMXN(o.total)}</span>
+                <span class="block text-[10px] text-slatex-500">${o.shipping_method === 'recoger_tienda' ? 'Recoger en tienda' : `${o.city || ''}, ${o.state || ''}`}</span>
+              </div>
+            </div>
+            ${timelineHtml}
+            ${trackingHtml}
+            <p class="text-[11px] text-slatex-600 bg-slatex-50 rounded-2xl px-3 py-2"><strong>Piezas:</strong> ${itemsList}</p>
+          </div>
+        `;
+      }
+
+      async function loadCustomerOrders() {
+        const listEl = document.getElementById('customer-orders-list');
+        if (!listEl || !sbClient || !sbCurrentUser) return;
+        listEl.innerHTML = '<div class="text-xs text-slatex-500 text-center py-6">Cargando tus pedidos...</div>';
+        const { data, error } = await sbClient
+          .from('orders')
+          .select('*')
+          .eq('user_id', sbCurrentUser.id)
+          .order('created_at', { ascending: false });
+        if (error) {
+          listEl.innerHTML = `<div class="text-xs text-rose-600 text-center py-4">No se pudieron cargar tus pedidos: ${error.message}</div>`;
+          return;
+        }
+        if (!data || data.length === 0) {
+          listEl.innerHTML = '<div class="text-xs text-slatex-500 bg-slatex-50 rounded-2xl p-6 text-center">Aún no tienes pedidos asociados a esta cuenta. También puedes rastrear por Folio y Teléfono.</div>';
+          return;
+        }
+        listEl.innerHTML = data.map(renderTrackingCard).join('');
+        lucide.createIcons();
+      }
+
+      function updateCustomerPortalAuthUI() {
+        const authBox = document.getElementById('customer-auth-box');
+        const ordersBox = document.getElementById('customer-orders-box');
+        const custEmailEl = document.getElementById('customer-user-email');
+        const gotoAdminBtn = document.getElementById('btn-customer-goto-admin');
+        const coEmailInput = document.getElementById('co-email');
+        const loggedIn = Boolean(sbCurrentUser);
+        if (authBox) authBox.classList.toggle('hidden', loggedIn);
+        if (ordersBox) ordersBox.classList.toggle('hidden', !loggedIn);
+        if (custEmailEl) custEmailEl.textContent = sbCurrentUser ? sbCurrentUser.email : '';
+        if (gotoAdminBtn) gotoAdminBtn.classList.toggle('hidden', !isAdminUser(sbCurrentUser));
+        if (accountBtnLabel) accountBtnLabel.textContent = loggedIn ? 'Mi cuenta' : 'Mis pedidos';
+        if (coEmailInput && sbCurrentUser && !coEmailInput.value) coEmailInput.value = sbCurrentUser.email;
+        if (loggedIn) loadCustomerOrders();
+      }
+
       async function applyAdminAuthUI(user) {
-        sbAdminUser = user || null;
-        const loggedIn = Boolean(user);
-        authCtrl.classList.toggle('hidden', !loggedIn);
-        loginCard.classList.toggle('hidden', loggedIn);
-        if (adminWorkspace) adminWorkspace.classList.toggle('hidden', !loggedIn);
-        if (adminHeroActions) adminHeroActions.classList.toggle('hidden', !loggedIn);
-        emailEl.textContent = user ? user.email : '';
-        if (loggedIn) {
+        sbCurrentUser = user || null;
+        const adminOk = isAdminUser(user);
+        sbAdminUser = adminOk ? user : null;
+
+        if (switcherWrap) {
+          switcherWrap.classList.toggle('hidden', !adminOk);
+          switcherWrap.classList.toggle('inline-flex', adminOk);
+        }
+        authCtrl.classList.toggle('hidden', !adminOk);
+        loginCard.classList.toggle('hidden', adminOk);
+        if (adminWorkspace) adminWorkspace.classList.toggle('hidden', !adminOk);
+        if (adminHeroActions) adminHeroActions.classList.toggle('hidden', !adminOk);
+        emailEl.textContent = adminOk ? user.email : '';
+
+        updateCustomerPortalAuthUI();
+
+        if (adminOk) {
+          try {
+            if (localStorage.getItem('victoria_active_view') === 'admin') setView('admin');
+          } catch (_) {}
           await loadAdminDataFromSupabase();
         } else {
+          if (currentView === 'admin' && !window.location.search.includes('admin=1') && window.location.hash !== '#admin') {
+            setView('client');
+          }
           await loadPublicCatalogFromSupabase();
         }
       }
@@ -3633,6 +3885,11 @@
         const password = document.getElementById('sb-login-password').value;
         const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
         if (error) { showToast('Error al iniciar sesión: ' + error.message); return; }
+        if (!isAdminUser(data.user)) {
+          await sbClient.auth.signOut();
+          showToast('Esta cuenta es de cliente. Usa "Mis pedidos" en la tienda para rastrear tus envíos.');
+          return;
+        }
         await applyAdminAuthUI(data.user);
         showToast('Sesión de administrador iniciada');
       });
@@ -3640,7 +3897,109 @@
       document.getElementById('btn-supabase-logout').addEventListener('click', async () => {
         await sbClient.auth.signOut();
         await applyAdminAuthUI(null);
+        setView('client');
         showToast('Sesión cerrada');
+      });
+
+      // Footer Admin access
+      const footerAdminBtn = document.getElementById('btn-footer-admin-access');
+      if (footerAdminBtn) {
+        footerAdminBtn.addEventListener('click', () => setView('admin'));
+      }
+
+      // Customer Portal Modal Controls
+      const portalModal = document.getElementById('customer-portal-modal');
+      const openPortal = (tab = 'track') => {
+        portalModal.classList.remove('hidden');
+        portalModal.classList.add('flex');
+        switchPortalTab(tab);
+        lucide.createIcons();
+      };
+      const closePortal = () => {
+        portalModal.classList.add('hidden');
+        portalModal.classList.remove('flex');
+      };
+      function switchPortalTab(tab) {
+        const isTrack = tab === 'track';
+        document.getElementById('portal-panel-track').classList.toggle('hidden', !isTrack);
+        document.getElementById('portal-panel-account').classList.toggle('hidden', isTrack);
+        document.getElementById('btn-portal-tab-track').className = isTrack
+          ? 'px-4 py-1.5 rounded-full text-xs font-bold bg-slatex-900 text-white shadow-sm transition-all'
+          : 'px-4 py-1.5 rounded-full text-xs font-bold text-slatex-600 hover:text-slatex-900 transition-all';
+        document.getElementById('btn-portal-tab-account').className = !isTrack
+          ? 'px-4 py-1.5 rounded-full text-xs font-bold bg-slatex-900 text-white shadow-sm transition-all'
+          : 'px-4 py-1.5 rounded-full text-xs font-bold text-slatex-600 hover:text-slatex-900 transition-all';
+      }
+
+      document.getElementById('btn-open-account').addEventListener('click', () => openPortal(sbCurrentUser ? 'account' : 'track'));
+      document.getElementById('btn-close-customer-portal').addEventListener('click', closePortal);
+      portalModal.addEventListener('click', (e) => { if (e.target === portalModal) closePortal(); });
+      document.getElementById('btn-portal-tab-track').addEventListener('click', () => switchPortalTab('track'));
+      document.getElementById('btn-portal-tab-account').addEventListener('click', () => switchPortalTab('account'));
+
+      // Track Order by Folio + Phone RPC
+      document.getElementById('track-order-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const folio = document.getElementById('track-folio-input').value.trim();
+        const phone = document.getElementById('track-phone-input').value.trim();
+        const resEl = document.getElementById('track-order-result');
+        resEl.innerHTML = '<div class="text-xs text-slatex-500 py-3">Buscando pedido...</div>';
+        const { data, error } = await sbClient.rpc('track_order', { p_folio: folio, p_phone: phone });
+        if (error) {
+          resEl.innerHTML = `<div class="text-xs text-rose-600 bg-rose-50 rounded-2xl p-3">Error al consultar: ${error.message}</div>`;
+          return;
+        }
+        if (!data) {
+          resEl.innerHTML = '<div class="text-xs text-slatex-600 bg-slatex-50 rounded-2xl p-4 text-center">No encontramos un pedido con ese folio y teléfono. Verifica los datos e intenta de nuevo.</div>';
+          return;
+        }
+        resEl.innerHTML = renderTrackingCard(data);
+        lucide.createIcons();
+      });
+
+      // Customer Sign In / Sign Up
+      let customerSignupMode = false;
+      const toggleSignupBtn = document.getElementById('btn-toggle-customer-signup');
+      const authTitleEl = document.getElementById('customer-auth-title');
+      const authSubmitBtn = document.getElementById('btn-cust-auth-submit');
+
+      toggleSignupBtn.addEventListener('click', () => {
+        customerSignupMode = !customerSignupMode;
+        authTitleEl.textContent = customerSignupMode ? 'Crea tu cuenta de cliente' : 'Inicia sesión como cliente';
+        authSubmitBtn.textContent = customerSignupMode ? 'Crear cuenta' : 'Iniciar sesión';
+        toggleSignupBtn.textContent = customerSignupMode ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate';
+      });
+
+      document.getElementById('customer-auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('cust-auth-email').value.trim();
+        const password = document.getElementById('cust-auth-password').value;
+        if (customerSignupMode) {
+          const { data, error } = await sbClient.auth.signUp({ email, password });
+          if (error) { showToast('Error al registrar: ' + error.message); return; }
+          if (data.user && !data.session) {
+            showToast('Cuenta creada. Revisa tu correo para confirmar o inicia sesión.');
+            return;
+          }
+          await applyAdminAuthUI(data.user);
+          showToast('Cuenta creada e iniciada');
+        } else {
+          const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
+          if (error) { showToast('Error al iniciar sesión: ' + error.message); return; }
+          await applyAdminAuthUI(data.user);
+          showToast(isAdminUser(data.user) ? 'Sesión de administrador iniciada' : 'Sesión iniciada');
+        }
+      });
+
+      document.getElementById('btn-customer-logout').addEventListener('click', async () => {
+        await sbClient.auth.signOut();
+        await applyAdminAuthUI(null);
+        showToast('Sesión cerrada');
+      });
+      document.getElementById('btn-customer-refresh-orders').addEventListener('click', loadCustomerOrders);
+      document.getElementById('btn-customer-goto-admin').addEventListener('click', () => {
+        closePortal();
+        setView('admin');
       });
     }
     initSupabaseIntegration();
