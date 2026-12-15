@@ -2646,6 +2646,9 @@
         btnViewAdmin.classList.add('text-slatex-300', 'hover:text-white');
         populateMakes();
         syncAll();
+        if (sbClient && !sbAdminUser && typeof loadPublicCatalogFromSupabase === 'function') {
+          loadPublicCatalogFromSupabase();
+        }
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
       lucide.createIcons();
@@ -3258,9 +3261,62 @@
             await sbClient.from('part_price_history').insert({ part_id: savedPartId, cost_price: costPrice, price, note: 'Alta inicial' });
             showToast(`Refacción ${partNumber} guardada en Supabase`);
           }
+          // Actualización instantánea en memoria para que Admin, Tienda y Carrito reflejen el nuevo precio al instante
+          if (editId) {
+            const idx = PARTS.findIndex((p) => p.id === editId);
+            if (idx !== -1) {
+              const prev = PARTS[idx];
+              const hist = Array.isArray(prev.priceHistory) ? [...prev.priceHistory] : [];
+              if (Number(prev.costPrice) !== costPrice || Number(prev.price) !== price) {
+                hist.push({ date: today, costPrice, price, note: 'Actualización de precio' });
+              }
+              PARTS[idx] = {
+                ...prev,
+                partNumber,
+                oemCodes: oemCodes.length ? oemCodes : [partNumber],
+                name,
+                brand,
+                category,
+                supplier,
+                supplier_id: supplierId,
+                barcode,
+                costPrice,
+                price,
+                priceHistory: hist,
+                featured,
+                description,
+                image: finalImageUrl || prev.image,
+                vehicles: vehicles.length ? vehicles : prev.vehicles,
+                compatibility: vehicles.length ? compatibility : prev.compatibility
+              };
+            }
+          } else if (savedPartId) {
+            PARTS.unshift({
+              id: savedPartId,
+              image: finalImageUrl || './assets/part_oil_filter.jpg',
+              partNumber,
+              oemCodes: oemCodes.length ? oemCodes : [partNumber],
+              name,
+              brand,
+              category,
+              supplier,
+              supplier_id: supplierId,
+              barcode,
+              costPrice,
+              price,
+              priceHistory: [{ date: today, costPrice, price, note: 'Alta inicial' }],
+              available: true,
+              featured,
+              vehicles,
+              compatibility,
+              description
+            });
+          }
+          saveParts();
+          syncAll();
           formPendingImageFile = null;
           closeAdminForm();
-          await loadAdminDataFromSupabase();
+          loadAdminDataFromSupabase();
           return;
         } catch (err) {
           showToast('Error al guardar en Supabase: ' + (err.message || 'intenta de nuevo'));
@@ -4426,6 +4482,17 @@
       });
     }
     initSupabaseIntegration();
+
+    // Sincronizar catálogo/precios automáticamente al volver a la pestaña o ventana
+    let lastVisibilitySync = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible' || !sbClient) return;
+      const now = Date.now();
+      if (now - lastVisibilitySync < 3000) return;
+      lastVisibilitySync = now;
+      if (sbAdminUser) loadAdminDataFromSupabase();
+      else loadPublicCatalogFromSupabase();
+    });
   </script>
 </body>
 </html>
