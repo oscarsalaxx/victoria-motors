@@ -29,11 +29,14 @@
       : null;
 
     let EXTERNAL_VEHICLES = null;
-    const ADMIN_EMAIL = 'hernandezsalasoscareduardo1@gmail.com';
+    const ADMIN_EMAILS = [
+      'hernandezsalasoscareduardo1@gmail.com',
+      'sarmando_87@outlook.com'
+    ];
     let sbCurrentUser = null;
     let sbAdminUser = null;
     function isAdminUser(user) {
-      return Boolean(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+      return Boolean(user && user.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
     }
     let formPendingImageFile = null;
     async function loadExternalVehiclesCatalog() {
@@ -196,15 +199,37 @@
       mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 68%, rgba(0,0,0,0.65) 85%, transparent 100%);
     }
     @keyframes carIdlePulse {
-      0%, 100% { transform: scale(1) translateY(0px); }
-      50% { transform: scale(1.008) translateY(-2px); }
+      0%, 100% { transform: translate3d(0px, 0px, 0) scale(1); }
+      25% { transform: translate3d(-10px, -3px, 0) scale(1.015); }
+      50% { transform: translate3d(0px, -6px, 0) scale(1.024); }
+      75% { transform: translate3d(10px, -2px, 0) scale(1.012); }
     }
     .animate-car-idle {
-      animation: carIdlePulse 16s ease-in-out infinite;
+      animation: carIdlePulse 14s ease-in-out infinite;
     }
-    #hero-car-img {
+    #hero-car-stage {
       will-change: transform, opacity, filter;
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease-out, filter 0.28s ease-out;
+    }
+    .hero-car-slide {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      opacity: 0;
+      transform: translate3d(48px, 14px, 0) scale(0.96);
+      filter: blur(8px);
+      transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1), transform 1.35s cubic-bezier(0.22, 1, 0.36, 1), filter 1.15s ease-out;
+      pointer-events: none;
+    }
+    .hero-car-slide.is-active {
+      opacity: 1;
+      transform: translate3d(0px, 0px, 0) scale(1);
+      filter: blur(0px);
+    }
+    .hero-car-slide.is-leaving {
+      opacity: 0;
+      transform: translate3d(-48px, 6px, 0) scale(1.04);
+      filter: blur(8px);
     }
   </style>
 </head>
@@ -264,16 +289,15 @@
     <div class="absolute -bottom-24 right-0 w-96 h-96 rounded-full bg-purple-500/20 blur-3xl animate-float-reverse pointer-events-none"></div>
     <div class="absolute top-12 right-1/4 w-44 h-44 rounded-full bg-violet-400/10 blur-2xl animate-float-slow pointer-events-none"></div>
 
-    <!-- Auto de fondo con iluminación morada y movimiento parallax al desplazar -->
+    <!-- Carrusel dinámico de autos tuneados morado/negro con movimiento, blur y parallax -->
     <div id="hero-car-backdrop" class="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true">
       <div class="relative w-full max-w-5xl h-full flex items-center justify-center animate-car-idle">
-        <div class="absolute w-[65%] h-[55%] rounded-full bg-brand-600/20 blur-3xl"></div>
-        <img
-          id="hero-car-img"
-          src="./assets/hero_car.png"
-          alt=""
-          class="hero-car-mask w-[108%] sm:w-[88%] max-w-[920px] h-auto object-contain opacity-55 sm:opacity-60 translate-y-4 sm:translate-y-5 drop-shadow-[0_18px_45px_rgba(139,92,246,0.28)]"
-        />
+        <div class="absolute w-[68%] h-[58%] rounded-full bg-brand-600/25 blur-3xl"></div>
+        <div id="hero-car-stage" class="relative w-[108%] sm:w-[88%] max-w-[920px] aspect-[16/9] opacity-60 translate-y-4 sm:translate-y-5">
+          <img src="./assets/hero_car.png" alt="" class="hero-car-slide is-active hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_45px_rgba(139,92,246,0.34)]" />
+          <img src="./assets/hero_car_2.png" alt="" class="hero-car-slide hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_45px_rgba(139,92,246,0.34)]" />
+          <img src="./assets/hero_car_3.png" alt="" class="hero-car-slide hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_45px_rgba(139,92,246,0.34)]" />
+        </div>
       </div>
       <div class="absolute inset-0 bg-gradient-to-b from-slatex-950/55 via-transparent to-slatex-900/80"></div>
     </div>
@@ -2526,21 +2550,37 @@
     const mainHeader = document.getElementById('main-header');
 
     const heroSectionEl = document.querySelector('#client-view > section');
-    const heroCarImg = document.getElementById('hero-car-img');
+    const heroCarStage = document.getElementById('hero-car-stage');
+    const heroCarSlides = Array.from(document.querySelectorAll('.hero-car-slide'));
+    let activeCarSlideIdx = 0;
+    if (heroCarSlides.length > 1) {
+      setInterval(() => {
+        const prevIdx = activeCarSlideIdx;
+        activeCarSlideIdx = (activeCarSlideIdx + 1) % heroCarSlides.length;
+        heroCarSlides[prevIdx].classList.remove('is-active');
+        heroCarSlides[prevIdx].classList.add('is-leaving');
+        heroCarSlides[activeCarSlideIdx].classList.remove('is-leaving');
+        heroCarSlides[activeCarSlideIdx].classList.add('is-active');
+        setTimeout(() => {
+          heroCarSlides[prevIdx].classList.remove('is-leaving');
+        }, 1250);
+      }, 5200);
+    }
+
     let pointerOffsetX = 0;
     let pointerOffsetY = 0;
 
     function updateHeroCarTransform() {
-      if (!heroCarImg) return;
+      if (!heroCarStage) return;
       const p = Math.min(Math.max(window.scrollY / 420, 0), 1);
-      const tx = (p * -10) + pointerOffsetX;
-      const ty = 16 + (p * 24) + pointerOffsetY;
-      const sc = 1 + (p * 0.05);
-      const blurPx = p * 11;
-      const fadeOpacity = Math.max(0.06, 0.58 * (1 - p * 0.9));
-      heroCarImg.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
-      heroCarImg.style.opacity = String(fadeOpacity.toFixed(2));
-      heroCarImg.style.filter = `blur(${blurPx.toFixed(1)}px)`;
+      const tx = (p * -12) + pointerOffsetX;
+      const ty = 16 + (p * 26) + pointerOffsetY;
+      const sc = 1 + (p * 0.06);
+      const blurPx = p * 12;
+      const fadeOpacity = Math.max(0.06, 0.62 * (1 - p * 0.9));
+      heroCarStage.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
+      heroCarStage.style.opacity = String(fadeOpacity.toFixed(2));
+      heroCarStage.style.filter = `blur(${blurPx.toFixed(1)}px)`;
     }
 
     if (heroSectionEl) {
