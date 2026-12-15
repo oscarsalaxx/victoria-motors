@@ -31,12 +31,18 @@
       : null;
 
     let EXTERNAL_VEHICLES = null;
+    // Solo muestra/oculta la interfaz. El permiso real de administrador está en la tabla public.admins (supabase_schema.sql).
     const ADMIN_EMAILS = [
       'hernandezsalasoscareduardo1@gmail.com',
       'sarmando_87@outlook.com'
     ];
     let sbCurrentUser = null;
     let sbAdminUser = null;
+    function esc(v) {
+      return String(v === null || v === undefined ? '' : v)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
     function isAdminUser(user) {
       return Boolean(user && user.email && ADMIN_EMAILS.includes(user.email.toLowerCase()));
     }
@@ -2463,38 +2469,39 @@
         return;
       }
 
-      const items = entries.map(([id, qty]) => {
+      let items = entries.map(([id, qty]) => {
         const p = PARTS.find((item) => item.id === id);
         return p ? { id: p.id, partNumber: p.partNumber, name: p.name, qty, price: Number(p.price), image: p.image || './assets/part_oil_filter.jpg' } : null;
       }).filter(Boolean);
 
-      const subtotal = items.reduce((s, it) => s + it.price * it.qty, 0);
-      const { cost: shippingCost } = calcShippingCost(subtotal);
-      const total = subtotal + shippingCost;
-      const folio = 'VM-' + Math.floor(100000 + Math.random() * 900000);
+      let subtotal = items.reduce((s, it) => s + it.price * it.qty, 0);
+      let { cost: shippingCost } = calcShippingCost(subtotal);
+      let total = subtotal + shippingCost;
+      let folio = 'VM-' + Math.floor(100000 + Math.random() * 900000);
 
       if (sbClient) {
         try {
-          const { error } = await sbClient.from('orders').insert({
-            folio,
-            user_id: sbCurrentUser ? sbCurrentUser.id : null,
-            customer_name: customerName,
-            customer_phone: customerPhone,
-            customer_email: customerEmail,
-            shipping_method: shipMethod,
-            postal_code: postalCode,
-            state: stateName,
-            city,
-            address,
-            payment_method: payMethod,
-            payment_status: 'pendiente',
-            order_status: 'nuevo',
-            subtotal,
-            shipping_cost: shippingCost,
-            total,
-            items
+          // El servidor recalcula precios, envío, total y folio (no se confía en el navegador)
+          const { data: ord, error } = await sbClient.rpc('create_order', {
+            p_customer_name: customerName,
+            p_customer_phone: customerPhone,
+            p_customer_email: customerEmail,
+            p_shipping_method: shipMethod,
+            p_postal_code: postalCode,
+            p_state: stateName,
+            p_city: city,
+            p_address: address,
+            p_payment_method: payMethod,
+            p_items: entries.map(([id, qty]) => ({ id, qty }))
           });
           if (error) throw error;
+          if (ord) {
+            folio = ord.folio;
+            subtotal = Number(ord.subtotal);
+            shippingCost = Number(ord.shipping_cost);
+            total = Number(ord.total);
+            if (Array.isArray(ord.items)) items = ord.items.map((it) => ({ ...it, price: Number(it.price) }));
+          }
         } catch (err) {
           showToast('Aviso: ' + (err.message || 'No se pudo guardar en la nube, enviando por WhatsApp'));
         }
@@ -2513,8 +2520,8 @@
         ? 'Tu pedido quedó registrado. Envía tu folio por WhatsApp o abre el enlace de pago en línea.'
         : 'Tu pedido quedó guardado. Envía el resumen por WhatsApp para confirmar tu entrega.';
       document.getElementById('co-success-summary').innerHTML = `
-        <div><strong>Cliente:</strong> ${customerName}</div>
-        <div><strong>Entrega:</strong> ${deliveryTxt}</div>
+        <div><strong>Cliente:</strong> ${esc(customerName)}</div>
+        <div><strong>Entrega:</strong> ${esc(deliveryTxt)}</div>
         <div><strong>Total:</strong> <span class="text-brand-700 font-bold">${formatMXN(total)}</span> (Envío: ${shippingCost === 0 ? 'Gratis' : formatMXN(shippingCost)})</div>
       `;
       document.getElementById('co-whatsapp-link').href = waUrl;
@@ -3796,10 +3803,10 @@
             const sub = Number(it.price || 0) * Number(it.qty || 1);
             return `
               <div class="flex items-center gap-2.5 bg-white/90 rounded-2xl p-2 border border-slatex-200/70">
-                <img src="${thumb}" alt="${(it.name || 'Pieza').replace(/"/g, '&quot;')}" class="w-10 h-10 rounded-xl object-cover bg-slatex-100 border border-slatex-200/60 shrink-0" />
+                <img src="${esc(thumb)}" alt="${esc(it.name || 'Pieza')}" class="w-10 h-10 rounded-xl object-cover bg-slatex-100 border border-slatex-200/60 shrink-0" />
                 <div class="min-w-0 flex-1">
-                  <p class="text-xs font-bold text-slatex-900 truncate">${it.qty}x ${it.name || ''}</p>
-                  <p class="text-[10px] text-slatex-500 font-mono truncate">${it.partNumber || ''} · ${formatMXN(sub)}</p>
+                  <p class="text-xs font-bold text-slatex-900 truncate">${esc(it.qty)}x ${esc(it.name || '')}</p>
+                  <p class="text-[10px] text-slatex-500 font-mono truncate">${esc(it.partNumber || '')} · ${formatMXN(sub)}</p>
                 </div>
               </div>
             `;
@@ -3871,15 +3878,15 @@
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div class="flex items-center gap-2">
-                  <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-800">${o.folio}</span>
+                  <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-800">${esc(o.folio)}</span>
                   <span class="text-xs text-slatex-400">${dateStr}</span>
                 </div>
-                <h4 class="text-sm font-bold text-slatex-900 mt-1">${o.customer_name} · <span class="text-brand-700">${o.customer_phone}</span></h4>
-                <p class="text-xs text-slatex-500">${o.shipping_method === 'recoger_tienda' ? 'Recoger en tienda' : `${o.address}, ${o.city}, ${o.state} C.P. ${o.postal_code}`}</p>
+                <h4 class="text-sm font-bold text-slatex-900 mt-1">${esc(o.customer_name)} · <span class="text-brand-700">${esc(o.customer_phone)}</span></h4>
+                <p class="text-xs text-slatex-500">${o.shipping_method === 'recoger_tienda' ? 'Recoger en tienda' : `${esc(o.address)}, ${esc(o.city)}, ${esc(o.state)} C.P. ${esc(o.postal_code)}`}</p>
               </div>
               <div class="text-right">
                 <p class="text-base font-extrabold text-slatex-900">${formatMXN(o.total)}</p>
-                <p class="text-[11px] text-slatex-500">Envío: ${Number(o.shipping_cost) === 0 ? 'Gratis' : formatMXN(o.shipping_cost)} · ${o.payment_method}</p>
+                <p class="text-[11px] text-slatex-500">Envío: ${Number(o.shipping_cost) === 0 ? 'Gratis' : formatMXN(o.shipping_cost)} · ${esc(o.payment_method)}</p>
               </div>
             </div>
             <div class="space-y-1.5"><span class="text-[11px] font-bold text-slatex-500">Piezas del pedido:</span>${itemsHtml}</div>
@@ -4110,10 +4117,10 @@
         const trackingHtml = (o.carrier || o.tracking_number)
           ? `<div class="flex flex-wrap items-center justify-between gap-2 bg-brand-50/70 border border-brand-200/70 rounded-2xl px-3.5 py-2.5 text-xs">
               <div>
-                <span class="text-slatex-500">Paquetería:</span> <strong class="text-slatex-900">${o.carrier || 'Por asignar'}</strong>
-                ${o.tracking_number ? `<span class="mx-1.5 text-slatex-300">·</span><span class="text-slatex-500">Guía:</span> <strong class="font-mono text-brand-700">${o.tracking_number}</strong>` : ''}
+                <span class="text-slatex-500">Paquetería:</span> <strong class="text-slatex-900">${esc(o.carrier || 'Por asignar')}</strong>
+                ${o.tracking_number ? `<span class="mx-1.5 text-slatex-300">·</span><span class="text-slatex-500">Guía:</span> <strong class="font-mono text-brand-700">${esc(o.tracking_number)}</strong>` : ''}
               </div>
-              ${o.tracking_url ? `<a href="${o.tracking_url}" target="_blank" rel="noopener" class="px-3 py-1 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold">Rastrear envío</a>` : ''}
+              ${o.tracking_url ? `<a href="${esc(o.tracking_url)}" target="_blank" rel="noopener" class="px-3 py-1 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold">Rastrear envío</a>` : ''}
             </div>`
           : `<p class="text-[11px] text-slatex-500 italic">La guía de paquetería se publicará aquí en cuanto salga tu paquete.</p>`;
 
@@ -4121,12 +4128,12 @@
           <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slatex-200/80 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-800">${o.folio}</span>
+                <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-800">${esc(o.folio)}</span>
                 <span class="text-[11px] text-slatex-400 ml-2">${dateStr}</span>
               </div>
               <div class="text-right">
                 <span class="text-sm font-extrabold text-slatex-900">${formatMXN(o.total)}</span>
-                <span class="block text-[10px] text-slatex-500">${o.shipping_method === 'recoger_tienda' ? 'Recoger en tienda' : `${o.city || ''}, ${o.state || ''}`}</span>
+                <span class="block text-[10px] text-slatex-500">${o.shipping_method === 'recoger_tienda' ? 'Recoger en tienda' : `${esc(o.city || '')}, ${esc(o.state || '')}`}</span>
               </div>
             </div>
             ${timelineHtml}
