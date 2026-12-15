@@ -18,7 +18,14 @@
     const MERCADOPAGO_PAYMENT_LINK = ''; // Opcional: pega aquí tu link de cobro de Mercado Pago
 
     const sbClient = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+            storageKey: 'victoria_motors_auth_v1'
+          }
+        })
       : null;
 
     let EXTERNAL_VEHICLES = null;
@@ -442,6 +449,11 @@
         </div>
 
         <div id="admin-hero-actions" class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button id="btn-hero-admin-orders" type="button" class="px-4 py-2.5 rounded-full liquid-pill hover:bg-white/20 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all">
+            <i data-lucide="shopping-bag" class="w-4 h-4 text-brand-300"></i>
+            <span>Pedidos</span>
+            <span id="hero-orders-badge" class="px-2 py-0.5 rounded-full bg-brand-500 text-white text-[10px] font-extrabold">0</span>
+          </button>
           <button id="btn-open-csv-modal" type="button" class="px-4 py-2.5 rounded-full liquid-pill hover:bg-white/20 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all">
             <i data-lucide="upload" class="w-4 h-4 text-brand-300"></i>
             <span>Importar CSV</span>
@@ -485,6 +497,9 @@
           <input id="sb-login-password" type="password" required placeholder="Contraseña" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-sm focus:outline-none focus:border-brand-500" />
           <button type="submit" class="w-full h-10 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-md">
             Entrar al Panel
+          </button>
+          <button id="btn-admin-forgot-password" type="button" class="w-full text-center text-[11px] font-semibold text-brand-700 hover:underline pt-1">
+            ¿Olvidaste tu contraseña?
           </button>
         </form>
       </div>
@@ -696,16 +711,49 @@
               <button id="btn-toggle-customer-signup" type="button" class="text-xs font-bold text-brand-700 hover:underline">¿No tienes cuenta? Regístrate</button>
             </div>
             <form id="customer-auth-form" class="space-y-3">
+              <div id="cust-signup-extra" class="hidden space-y-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slatex-600 mb-1">Nombre completo *</label>
+                    <input id="cust-reg-name" type="text" placeholder="Ej. Carlos Pérez" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slatex-600 mb-1">Teléfono (10 dígitos) *</label>
+                    <input id="cust-reg-phone" type="tel" placeholder="Ej. 2821187233" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slatex-600 mb-1">Estado</label>
+                    <input id="cust-reg-state" type="text" placeholder="Puebla" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slatex-600 mb-1">Ciudad / Municipio</label>
+                    <input id="cust-reg-city" type="text" placeholder="Guadalupe Victoria" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slatex-600 mb-1">Código Postal</label>
+                    <input id="cust-reg-cp" type="text" placeholder="75040" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slatex-600 mb-1">Dirección de envío (Calle, número y colonia)</label>
+                  <input id="cust-reg-address" type="text" placeholder="Calle, número y colonia" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+                </div>
+              </div>
               <div>
-                <label class="block text-[11px] font-bold text-slatex-600 mb-1">Correo electrónico</label>
+                <label class="block text-[11px] font-bold text-slatex-600 mb-1">Correo electrónico *</label>
                 <input id="cust-auth-email" type="email" required placeholder="tu@correo.com" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slatex-600 mb-1">Contraseña</label>
+                <label class="block text-[11px] font-bold text-slatex-600 mb-1">Contraseña *</label>
                 <input id="cust-auth-password" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
               </div>
               <button id="btn-cust-auth-submit" type="submit" class="w-full h-10 rounded-full bg-slatex-900 hover:bg-brand-600 text-white text-xs font-bold transition-all">
                 Iniciar sesión
+              </button>
+              <button id="btn-cust-forgot-password" type="button" class="w-full text-center text-[11px] font-semibold text-brand-700 hover:underline pt-0.5">
+                ¿Olvidaste tu contraseña?
               </button>
             </form>
           </div>
@@ -717,15 +765,57 @@
                 <strong id="customer-user-email" class="text-slatex-900 ml-1"></strong>
               </div>
               <div class="flex items-center gap-2">
+                <button id="btn-toggle-customer-profile" type="button" class="px-3 py-1.5 rounded-full bg-white border border-brand-200 text-brand-700 hover:bg-brand-50 text-[11px] font-bold">Mi perfil</button>
                 <button id="btn-customer-goto-admin" type="button" class="hidden px-3 py-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold">Ir a Admin</button>
                 <button id="btn-customer-refresh-orders" type="button" class="px-3 py-1.5 rounded-full bg-white border border-slatex-200 text-slatex-700 hover:bg-slatex-50 text-[11px] font-semibold">Actualizar</button>
                 <button id="btn-customer-logout" type="button" class="px-3 py-1.5 rounded-full bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-semibold">Salir</button>
               </div>
             </div>
+
+            <!-- Mi Perfil editable (para autocompletar envíos y pagos) -->
+            <form id="customer-profile-form" class="hidden bg-slatex-50 rounded-3xl p-4 border border-slatex-200/80 space-y-3">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-extrabold text-slatex-900 uppercase tracking-wider">Datos de envío y contacto</h4>
+                <span class="text-[10px] text-slatex-500">Se llenan automáticamente al pagar</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input id="prof-name" type="text" required placeholder="Nombre completo" class="w-full h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs" />
+                <input id="prof-phone" type="tel" required placeholder="Teléfono (10 dígitos)" class="w-full h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input id="prof-state" type="text" placeholder="Estado" class="w-full h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs" />
+                <input id="prof-city" type="text" placeholder="Ciudad / Municipio" class="w-full h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs" />
+                <input id="prof-cp" type="text" placeholder="Código Postal" class="w-full h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs" />
+              </div>
+              <input id="prof-address" type="text" placeholder="Dirección (Calle, número, colonia)" class="w-full h-9 px-3 rounded-xl border border-slatex-200 bg-white text-xs" />
+              <div class="flex justify-end gap-2">
+                <button type="submit" class="px-4 py-1.5 rounded-full bg-slatex-900 hover:bg-brand-600 text-white text-xs font-bold transition-all">Guardar perfil</button>
+              </div>
+            </form>
+
             <div id="customer-orders-list" class="space-y-3"></div>
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Password Recovery Modal -->
+  <div id="password-recovery-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slatex-950/70 backdrop-blur-md">
+    <div class="bg-white/95 backdrop-blur-xl rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-white/60 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slatex-900">Nueva contraseña</h3>
+        <button id="btn-close-recovery-modal" type="button" class="w-8 h-8 rounded-full hover:bg-slatex-100 flex items-center justify-center text-slatex-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slatex-500">Escribe tu nueva contraseña para recuperar el acceso a tu cuenta.</p>
+      <form id="password-recovery-form" class="space-y-3">
+        <input id="recovery-new-password" type="password" required minlength="6" placeholder="Nueva contraseña (mínimo 6 caracteres)" class="w-full h-10 px-3.5 rounded-2xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+        <button type="submit" class="w-full h-10 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm">
+          Guardar nueva contraseña
+        </button>
+      </form>
     </div>
   </div>
 
@@ -3550,6 +3640,14 @@
 
     document.getElementById('btn-admin-tab-catalog').addEventListener('click', () => switchAdminSubtab('catalog'));
     document.getElementById('btn-admin-tab-orders').addEventListener('click', () => switchAdminSubtab('orders'));
+    const heroOrdersBtn = document.getElementById('btn-hero-admin-orders');
+    if (heroOrdersBtn) {
+      heroOrdersBtn.addEventListener('click', () => {
+        switchAdminSubtab('orders');
+        const ordersSec = document.getElementById('admin-orders-section');
+        if (ordersSec) ordersSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
     document.getElementById('btn-refresh-orders').addEventListener('click', () => loadOrdersFromSupabase());
 
     function formatOrderDateTime(isoStr) {
@@ -3608,6 +3706,8 @@
       const badge = document.getElementById('admin-orders-badge');
       const listEl = document.getElementById('admin-orders-list');
       if (badge) badge.textContent = ADMIN_ORDERS.length;
+      const heroBadge = document.getElementById('hero-orders-badge');
+      if (heroBadge) heroBadge.textContent = ADMIN_ORDERS.length;
       if (!listEl) return;
       if (ADMIN_ORDERS.length === 0) {
         listEl.innerHTML = '<div class="liquid-glass-light rounded-3xl p-10 text-center text-sm text-slatex-500">Aún no hay pedidos registrados en la tienda.</div>';
@@ -3873,24 +3973,61 @@
         lucide.createIcons();
       }
 
+      function prefillCheckoutFromUser() {
+        if (!sbCurrentUser) return;
+        const meta = sbCurrentUser.user_metadata || {};
+        const setIfEmpty = (id, val) => {
+          const el = document.getElementById(id);
+          if (el && val && !el.value.trim()) el.value = val;
+        };
+        setIfEmpty('co-name', meta.full_name);
+        setIfEmpty('co-phone', meta.phone);
+        setIfEmpty('co-email', sbCurrentUser.email);
+        setIfEmpty('co-cp', meta.postal_code);
+        setIfEmpty('co-city', meta.city);
+        setIfEmpty('co-address', meta.address);
+        if (meta.state && coStateEl) {
+          const opt = Array.from(coStateEl.options).find((o) => o.value.toLowerCase() === meta.state.trim().toLowerCase());
+          if (opt) coStateEl.value = opt.value;
+        }
+        if (typeof renderCart === 'function') renderCart();
+      }
+
+      function populateProfileForm() {
+        if (!sbCurrentUser) return;
+        const meta = sbCurrentUser.user_metadata || {};
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+        setVal('prof-name', meta.full_name);
+        setVal('prof-phone', meta.phone);
+        setVal('prof-state', meta.state);
+        setVal('prof-city', meta.city);
+        setVal('prof-cp', meta.postal_code);
+        setVal('prof-address', meta.address);
+      }
+
       function updateCustomerPortalAuthUI() {
         const authBox = document.getElementById('customer-auth-box');
         const ordersBox = document.getElementById('customer-orders-box');
         const custEmailEl = document.getElementById('customer-user-email');
         const gotoAdminBtn = document.getElementById('btn-customer-goto-admin');
-        const coEmailInput = document.getElementById('co-email');
         const loggedIn = Boolean(sbCurrentUser);
         if (authBox) authBox.classList.toggle('hidden', loggedIn);
         if (ordersBox) ordersBox.classList.toggle('hidden', !loggedIn);
         if (custEmailEl) custEmailEl.textContent = sbCurrentUser ? sbCurrentUser.email : '';
         if (gotoAdminBtn) gotoAdminBtn.classList.toggle('hidden', !isAdminUser(sbCurrentUser));
         if (accountBtnLabel) accountBtnLabel.textContent = loggedIn ? 'Mi cuenta' : 'Mis pedidos';
-        if (coEmailInput && sbCurrentUser && !coEmailInput.value) coEmailInput.value = sbCurrentUser.email;
-        if (loggedIn) loadCustomerOrders();
+        if (loggedIn) {
+          populateProfileForm();
+          prefillCheckoutFromUser();
+          loadCustomerOrders();
+        }
       }
 
-      async function applyAdminAuthUI(user) {
+      let lastAppliedUserId = null;
+      async function applyAdminAuthUI(user, forceReload = false) {
+        const prevId = lastAppliedUserId;
         sbCurrentUser = user || null;
+        lastAppliedUserId = user ? user.id : null;
         const adminOk = isAdminUser(user);
         sbAdminUser = adminOk ? user : null;
 
@@ -3910,17 +4047,41 @@
           try {
             if (localStorage.getItem('victoria_active_view') === 'admin') setView('admin');
           } catch (_) {}
-          await loadAdminDataFromSupabase();
+          if (forceReload || prevId !== lastAppliedUserId) {
+            await loadAdminDataFromSupabase();
+          }
         } else {
           if (currentView === 'admin' && !window.location.search.includes('admin=1') && window.location.hash !== '#admin') {
             setView('client');
           }
-          await loadPublicCatalogFromSupabase();
+          if (forceReload || prevId !== lastAppliedUserId || PARTS.length === 0) {
+            await loadPublicCatalogFromSupabase();
+          }
         }
       }
 
       const { data: { session } } = await sbClient.auth.getSession();
-      await applyAdminAuthUI(session ? session.user : null);
+      await applyAdminAuthUI(session ? session.user : null, true);
+
+      sbClient.auth.onAuthStateChange(async (event, newSession) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          const recModal = document.getElementById('password-recovery-modal');
+          if (recModal) { recModal.classList.remove('hidden'); recModal.classList.add('flex'); }
+          return;
+        }
+        if (event === 'TOKEN_REFRESHED') {
+          sbCurrentUser = newSession ? newSession.user : null;
+          if (isAdminUser(sbCurrentUser)) sbAdminUser = sbCurrentUser;
+          return;
+        }
+        if (event === 'SIGNED_OUT') {
+          await applyAdminAuthUI(null, true);
+          return;
+        }
+        if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+          await applyAdminAuthUI(newSession ? newSession.user : null, false);
+        }
+      });
 
       document.getElementById('supabase-login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -3933,15 +4094,74 @@
           showToast('Esta cuenta es de cliente. Usa "Mis pedidos" en la tienda para rastrear tus envíos.');
           return;
         }
-        await applyAdminAuthUI(data.user);
+        await applyAdminAuthUI(data.user, true);
         showToast('Sesión de administrador iniciada');
       });
 
       document.getElementById('btn-supabase-logout').addEventListener('click', async () => {
         await sbClient.auth.signOut();
-        await applyAdminAuthUI(null);
+        await applyAdminAuthUI(null, true);
         setView('client');
         showToast('Sesión cerrada');
+      });
+
+      // Recuperación de contraseña (Admin y Cliente)
+      async function sendPasswordReset(emailInputId) {
+        const emailElIn = document.getElementById(emailInputId);
+        const email = (emailElIn?.value || '').trim();
+        if (!email) {
+          if (emailElIn) emailElIn.focus();
+          showToast('Escribe tu correo electrónico primero para enviarte el enlace');
+          return;
+        }
+        const redirectTo = window.location.origin + window.location.pathname;
+        const { error } = await sbClient.auth.resetPasswordForEmail(email, { redirectTo });
+        if (error) {
+          showToast('Error al enviar correo: ' + error.message);
+          return;
+        }
+        showToast('Te enviamos un enlace a tu correo para restablecer tu contraseña');
+      }
+
+      document.getElementById('btn-admin-forgot-password').addEventListener('click', () => sendPasswordReset('sb-login-email'));
+      document.getElementById('btn-cust-forgot-password').addEventListener('click', () => sendPasswordReset('cust-auth-email'));
+
+      const recModal = document.getElementById('password-recovery-modal');
+      document.getElementById('btn-close-recovery-modal').addEventListener('click', () => {
+        recModal.classList.add('hidden');
+        recModal.classList.remove('flex');
+      });
+      document.getElementById('password-recovery-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const newPassword = document.getElementById('recovery-new-password').value;
+        const { error } = await sbClient.auth.updateUser({ password: newPassword });
+        if (error) { showToast('No se pudo actualizar: ' + error.message); return; }
+        recModal.classList.add('hidden');
+        recModal.classList.remove('flex');
+        showToast('Contraseña actualizada correctamente');
+      });
+
+      // Toggle Perfil de Cliente y guardar cambios
+      document.getElementById('btn-toggle-customer-profile').addEventListener('click', () => {
+        const pf = document.getElementById('customer-profile-form');
+        if (pf) pf.classList.toggle('hidden');
+      });
+      document.getElementById('customer-profile-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const dataPayload = {
+          full_name: document.getElementById('prof-name').value.trim(),
+          phone: document.getElementById('prof-phone').value.trim(),
+          state: document.getElementById('prof-state').value.trim(),
+          city: document.getElementById('prof-city').value.trim(),
+          postal_code: document.getElementById('prof-cp').value.trim(),
+          address: document.getElementById('prof-address').value.trim()
+        };
+        const { data, error } = await sbClient.auth.updateUser({ data: dataPayload });
+        if (error) { showToast('Error al guardar perfil: ' + error.message); return; }
+        sbCurrentUser = data.user;
+        prefillCheckoutFromUser();
+        document.getElementById('customer-profile-form').classList.add('hidden');
+        showToast('Perfil guardado. Tus datos se llenarán al pagar.');
       });
 
       // Footer Admin access
@@ -4006,8 +4226,17 @@
       const authTitleEl = document.getElementById('customer-auth-title');
       const authSubmitBtn = document.getElementById('btn-cust-auth-submit');
 
+      const signupExtraEl = document.getElementById('cust-signup-extra');
+      const regNameEl = document.getElementById('cust-reg-name');
+      const regPhoneEl = document.getElementById('cust-reg-phone');
+      const forgotCustBtn = document.getElementById('btn-cust-forgot-password');
+
       toggleSignupBtn.addEventListener('click', () => {
         customerSignupMode = !customerSignupMode;
+        if (signupExtraEl) signupExtraEl.classList.toggle('hidden', !customerSignupMode);
+        if (regNameEl) regNameEl.required = customerSignupMode;
+        if (regPhoneEl) regPhoneEl.required = customerSignupMode;
+        if (forgotCustBtn) forgotCustBtn.classList.toggle('hidden', customerSignupMode);
         authTitleEl.textContent = customerSignupMode ? 'Crea tu cuenta de cliente' : 'Inicia sesión como cliente';
         authSubmitBtn.textContent = customerSignupMode ? 'Crear cuenta' : 'Iniciar sesión';
         toggleSignupBtn.textContent = customerSignupMode ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate';
@@ -4018,18 +4247,30 @@
         const email = document.getElementById('cust-auth-email').value.trim();
         const password = document.getElementById('cust-auth-password').value;
         if (customerSignupMode) {
-          const { data, error } = await sbClient.auth.signUp({ email, password });
+          const userMeta = {
+            full_name: (regNameEl?.value || '').trim(),
+            phone: (regPhoneEl?.value || '').trim(),
+            state: (document.getElementById('cust-reg-state')?.value || '').trim(),
+            city: (document.getElementById('cust-reg-city')?.value || '').trim(),
+            postal_code: (document.getElementById('cust-reg-cp')?.value || '').trim(),
+            address: (document.getElementById('cust-reg-address')?.value || '').trim()
+          };
+          const { data, error } = await sbClient.auth.signUp({
+            email,
+            password,
+            options: { data: userMeta }
+          });
           if (error) { showToast('Error al registrar: ' + error.message); return; }
           if (data.user && !data.session) {
-            showToast('Cuenta creada. Revisa tu correo para confirmar o inicia sesión.');
+            showToast('Cuenta creada. Revisa tu correo para confirmar e iniciar sesión.');
             return;
           }
-          await applyAdminAuthUI(data.user);
+          await applyAdminAuthUI(data.user, true);
           showToast('Cuenta creada e iniciada');
         } else {
           const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
           if (error) { showToast('Error al iniciar sesión: ' + error.message); return; }
-          await applyAdminAuthUI(data.user);
+          await applyAdminAuthUI(data.user, true);
           showToast(isAdminUser(data.user) ? 'Sesión de administrador iniciada' : 'Sesión iniciada');
         }
       });
