@@ -490,14 +490,6 @@
             <i data-lucide="upload" class="w-4 h-4 text-brand-300"></i>
             <span>Importar CSV</span>
           </button>
-          <button id="btn-open-supplier-modal" type="button" class="px-4 py-2.5 rounded-full liquid-pill hover:bg-white/20 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-all">
-            <i data-lucide="building-2" class="w-4 h-4 text-brand-300"></i>
-            <span>Alta proveedor</span>
-          </button>
-          <button id="btn-open-admin-form" type="button" class="px-5 py-2.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-brand-950/40 inline-flex items-center gap-2 transition-all hover:scale-[1.02]">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>Subir refacción</span>
-          </button>
         </div>
       </div>
     </section>
@@ -751,6 +743,16 @@
 
       <!-- Admin Products Table -->
       <div class="liquid-glass-light rounded-3xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slatex-200/70 flex flex-wrap items-center justify-between gap-3 bg-white/40">
+          <div>
+            <h3 class="text-sm font-bold text-slatex-900">Inventario de Refacciones</h3>
+            <p class="text-[11px] text-slatex-500">Administra precios, códigos de barras, destacadas y compatibilidad</p>
+          </div>
+          <button id="btn-open-admin-form" type="button" class="h-9 px-4 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-all hover:scale-[1.02] shrink-0">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Subir refacción</span>
+          </button>
+        </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
@@ -2979,7 +2981,6 @@
       m.classList.remove('flex');
     }
 
-    document.getElementById('btn-open-supplier-modal').addEventListener('click', () => openSupplierModal());
     document.getElementById('btn-open-supplier-modal-2').addEventListener('click', () => openSupplierModal());
     document.getElementById('btn-quick-add-supplier').addEventListener('click', () => openSupplierModal());
     document.getElementById('close-sup-modal').addEventListener('click', closeSupplierModal);
