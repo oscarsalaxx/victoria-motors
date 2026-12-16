@@ -264,8 +264,14 @@
 
         <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <button id="btn-open-account" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full liquid-pill text-slatex-100 hover:text-white hover:border-brand-400/50 text-xs font-semibold transition-all">
-            <i data-lucide="package-search" class="w-3.5 h-3.5 text-brand-300"></i>
-            <span id="account-btn-label" class="hidden sm:inline">Mis pedidos</span>
+            <i data-lucide="user-circle" class="w-3.5 h-3.5 text-brand-300"></i>
+            <span id="account-btn-label" class="hidden sm:inline">Mi cuenta</span>
+          </button>
+
+          <button id="btn-open-cart" type="button" class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-brand-950/40 transition-all hover:scale-[1.02]">
+            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Pedido</span>
+            <span id="cart-badge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-slatex-950/75 text-brand-200 text-xs font-bold">0</span>
           </button>
 
           <!-- Mode Switcher: Tienda / Admin (solo visible para Admin autenticado) -->
@@ -278,12 +284,6 @@
               <span>Admin</span>
             </button>
           </div>
-
-          <button id="btn-open-cart" type="button" class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-brand-950/40 transition-all hover:scale-[1.02]">
-            <i data-lucide="shopping-bag" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">Pedido</span>
-            <span id="cart-badge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-slatex-950/75 text-brand-200 text-xs font-bold">0</span>
-          </button>
         </div>
       </div>
     </header>
@@ -828,13 +828,14 @@
       </div>
 
       <div class="p-5 sm:p-6 space-y-5">
-        <!-- Sub-tabs: Mi Cuenta / Historial | Rastrear por Folio -->
-        <div class="inline-flex items-center p-1 rounded-full bg-slatex-100 border border-slatex-200/80">
-          <button id="btn-portal-tab-account" type="button" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slatex-900 text-white shadow-sm transition-all">Mi Cuenta / Historial</button>
+        <!-- Sub-tabs: Mi cuenta | Historial | Rastrear por Folio -->
+        <div class="inline-flex flex-wrap items-center p-1 rounded-full bg-slatex-100 border border-slatex-200/80 gap-1">
+          <button id="btn-portal-tab-account" type="button" class="px-4 py-1.5 rounded-full text-xs font-bold bg-slatex-900 text-white shadow-sm transition-all">Mi cuenta</button>
+          <button id="btn-portal-tab-history" type="button" class="px-4 py-1.5 rounded-full text-xs font-bold text-slatex-600 hover:text-slatex-900 transition-all">Historial</button>
           <button id="btn-portal-tab-track" type="button" class="px-4 py-1.5 rounded-full text-xs font-bold text-slatex-600 hover:text-slatex-900 transition-all">Rastrear por Folio</button>
         </div>
 
-        <!-- Tab 2: Track by Folio + Phone -->
+        <!-- Tab 3: Track by Folio + Phone -->
         <div id="portal-panel-track" class="hidden space-y-4">
           <form id="track-order-form" class="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2.5 items-end">
             <div>
@@ -852,8 +853,11 @@
           <div id="track-order-result"></div>
         </div>
 
-        <!-- Tab 2: Customer Account (Login / Register / My Orders) -->
+        <!-- Tab 1: Mi cuenta (Login / Register / Perfil de envío y contacto) -->
         <div id="portal-panel-account" class="space-y-4">
+          <div id="checkout-auth-notice" class="hidden bg-brand-50 border border-brand-200 text-brand-900 rounded-2xl px-4 py-3 text-xs font-semibold">
+            Inicia sesión o regístrate para autocompletar tus datos y continuar con tu pedido.
+          </div>
           <div id="customer-auth-box" class="bg-slatex-50 rounded-3xl p-5 border border-slatex-200/80 space-y-4">
             <div class="flex items-center justify-between gap-2">
               <h4 id="customer-auth-title" class="text-sm font-extrabold text-slatex-900">Inicia sesión como cliente</h4>
@@ -914,16 +918,13 @@
                 <strong id="customer-user-email" class="text-slatex-900 ml-1"></strong>
               </div>
               <div class="flex items-center gap-2">
-                <button id="btn-toggle-customer-profile" type="button" class="px-3 py-1.5 rounded-full bg-white border border-brand-200 text-brand-700 hover:bg-brand-50 text-[11px] font-bold">Mi perfil</button>
-                <button id="btn-customer-goto-admin" type="button" class="hidden px-3 py-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold">Ir a Admin</button>
-                <button id="btn-customer-refresh-orders" type="button" class="px-3 py-1.5 rounded-full bg-white border border-slatex-200 text-slatex-700 hover:bg-slatex-50 text-[11px] font-semibold">Actualizar</button>
-                <button id="btn-customer-logout" type="button" class="px-3 py-1.5 rounded-full bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-semibold">Salir</button>
+                <button id="btn-customer-logout" type="button" class="px-3 py-1.5 rounded-full bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-semibold">Cerrar sesión</button>
               </div>
             </div>
 
-            <!-- Mi Perfil editable (para autocompletar envíos y pagos) -->
-            <form id="customer-profile-form" class="hidden bg-slatex-50 rounded-3xl p-4 border border-slatex-200/80 space-y-3">
-              <div class="flex items-center justify-between">
+            <!-- Mi Perfil editable (visible directamente en Mi cuenta) -->
+            <form id="customer-profile-form" class="bg-slatex-50 rounded-3xl p-4 border border-slatex-200/80 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <h4 class="text-xs font-extrabold text-slatex-900 uppercase tracking-wider">Datos de envío y contacto</h4>
                 <span class="text-[10px] text-slatex-500">Se llenan automáticamente al pagar</span>
               </div>
@@ -941,7 +942,20 @@
                 <button type="submit" class="px-4 py-1.5 rounded-full bg-slatex-900 hover:bg-brand-600 text-white text-xs font-bold transition-all">Guardar perfil</button>
               </div>
             </form>
+          </div>
+        </div>
 
+        <!-- Tab 2: Historial de pedidos del cliente -->
+        <div id="portal-panel-history" class="hidden space-y-4">
+          <div id="history-guest-notice" class="bg-slatex-50 rounded-3xl p-5 border border-slatex-200/80 text-center space-y-3">
+            <p class="text-xs text-slatex-600">Inicia sesión en <strong>Mi cuenta</strong> para ver el historial de pedidos asociados a tu correo.</p>
+            <button id="btn-history-goto-account" type="button" class="px-4 py-2 rounded-full bg-slatex-900 hover:bg-brand-600 text-white text-xs font-bold transition-all">Ir a Mi cuenta</button>
+          </div>
+          <div id="history-logged-box" class="hidden space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-extrabold text-slatex-900 uppercase tracking-wider">Historial de mis pedidos</h4>
+              <button id="btn-customer-refresh-orders" type="button" class="px-3 py-1.5 rounded-full bg-white border border-slatex-200 text-slatex-700 hover:bg-slatex-50 text-[11px] font-semibold">Actualizar</button>
+            </div>
             <div id="customer-orders-list" class="space-y-3"></div>
           </div>
         </div>
@@ -2633,6 +2647,16 @@
         showToast('Agrega al menos una refacción primero');
         return;
       }
+      if (sbClient && !sbCurrentUser && typeof window.openCustomerPortal === 'function') {
+        window.__pendingCheckoutAfterAuth = true;
+        const notice = document.getElementById('checkout-auth-notice');
+        if (notice) notice.classList.remove('hidden');
+        closeCart();
+        window.openCustomerPortal('account');
+        showToast('Inicia sesión o regístrate para continuar con tu pedido');
+        return;
+      }
+      if (typeof window.syncCheckoutEmailLock === 'function') window.syncCheckoutEmailLock();
       setCartStep(2);
     });
 
@@ -4594,20 +4618,38 @@
         setVal('prof-address', meta.address);
       }
 
+      window.syncCheckoutEmailLock = function() {
+        const coEmail = document.getElementById('co-email');
+        if (!coEmail) return;
+        if (sbCurrentUser && sbCurrentUser.email) {
+          coEmail.value = sbCurrentUser.email;
+          coEmail.readOnly = true;
+          coEmail.classList.add('bg-slatex-100', 'text-slatex-600');
+        } else {
+          coEmail.readOnly = false;
+          coEmail.classList.remove('bg-slatex-100', 'text-slatex-600');
+        }
+      };
+
       function updateCustomerPortalAuthUI() {
         const authBox = document.getElementById('customer-auth-box');
         const ordersBox = document.getElementById('customer-orders-box');
+        const histGuest = document.getElementById('history-guest-notice');
+        const histLogged = document.getElementById('history-logged-box');
+        const notice = document.getElementById('checkout-auth-notice');
         const custEmailEl = document.getElementById('customer-user-email');
-        const gotoAdminBtn = document.getElementById('btn-customer-goto-admin');
         const loggedIn = Boolean(sbCurrentUser);
         if (authBox) authBox.classList.toggle('hidden', loggedIn);
         if (ordersBox) ordersBox.classList.toggle('hidden', !loggedIn);
+        if (histGuest) histGuest.classList.toggle('hidden', loggedIn);
+        if (histLogged) histLogged.classList.toggle('hidden', !loggedIn);
+        if (notice && loggedIn) notice.classList.add('hidden');
         if (custEmailEl) custEmailEl.textContent = sbCurrentUser ? sbCurrentUser.email : '';
-        if (gotoAdminBtn) gotoAdminBtn.classList.toggle('hidden', !isAdminUser(sbCurrentUser));
-        if (accountBtnLabel) accountBtnLabel.textContent = loggedIn ? 'Mi cuenta' : 'Mis pedidos';
+        if (accountBtnLabel) accountBtnLabel.textContent = 'Mi cuenta';
+        window.syncCheckoutEmailLock();
         if (loggedIn) {
           populateProfileForm();
-          prefillCheckoutFromUser();
+          prefillCheckoutFromUser(true);
           loadCustomerOrders();
         }
       }
@@ -4646,6 +4688,16 @@
           if (forceReload || prevId !== lastAppliedUserId || PARTS.length === 0) {
             await loadPublicCatalogFromSupabase();
           }
+        }
+
+        if (user && window.__pendingCheckoutAfterAuth) {
+          window.__pendingCheckoutAfterAuth = false;
+          if (typeof window.closeCustomerPortal === 'function') window.closeCustomerPortal();
+          prefillCheckoutFromUser(true);
+          window.syncCheckoutEmailLock();
+          openCart();
+          setCartStep(2);
+          showToast('Datos cargados de tu cuenta');
         }
       }
 
@@ -4743,11 +4795,7 @@
         showToast('Contraseña actualizada correctamente');
       });
 
-      // Toggle Perfil de Cliente y guardar cambios
-      document.getElementById('btn-toggle-customer-profile').addEventListener('click', () => {
-        const pf = document.getElementById('customer-profile-form');
-        if (pf) pf.classList.toggle('hidden');
-      });
+      // Guardar cambios de Perfil de Cliente
       document.getElementById('customer-profile-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const dataPayload = {
@@ -4762,7 +4810,6 @@
         if (error) { showToast('Error al guardar perfil: ' + error.message); return; }
         sbCurrentUser = data.user;
         prefillCheckoutFromUser(true);
-        document.getElementById('customer-profile-form').classList.add('hidden');
         showToast('Perfil guardado. Tus datos se llenarán al pagar.');
       });
 
@@ -4784,23 +4831,44 @@
         portalModal.classList.add('hidden');
         portalModal.classList.remove('flex');
       };
+      window.openCustomerPortal = openPortal;
+      window.closeCustomerPortal = closePortal;
+
       function switchPortalTab(tab) {
-        const isTrack = tab === 'track';
-        document.getElementById('portal-panel-track').classList.toggle('hidden', !isTrack);
-        document.getElementById('portal-panel-account').classList.toggle('hidden', isTrack);
-        document.getElementById('btn-portal-tab-track').className = isTrack
-          ? 'px-4 py-1.5 rounded-full text-xs font-bold bg-slatex-900 text-white shadow-sm transition-all'
-          : 'px-4 py-1.5 rounded-full text-xs font-bold text-slatex-600 hover:text-slatex-900 transition-all';
-        document.getElementById('btn-portal-tab-account').className = !isTrack
-          ? 'px-4 py-1.5 rounded-full text-xs font-bold bg-slatex-900 text-white shadow-sm transition-all'
-          : 'px-4 py-1.5 rounded-full text-xs font-bold text-slatex-600 hover:text-slatex-900 transition-all';
+        document.getElementById('portal-panel-account').classList.toggle('hidden', tab !== 'account');
+        document.getElementById('portal-panel-history').classList.toggle('hidden', tab !== 'history');
+        document.getElementById('portal-panel-track').classList.toggle('hidden', tab !== 'track');
+
+        const activeCls = 'px-4 py-1.5 rounded-full text-xs font-bold bg-slatex-900 text-white shadow-sm transition-all';
+        const inactiveCls = 'px-4 py-1.5 rounded-full text-xs font-bold text-slatex-600 hover:text-slatex-900 transition-all';
+        document.getElementById('btn-portal-tab-account').className = tab === 'account' ? activeCls : inactiveCls;
+        document.getElementById('btn-portal-tab-history').className = tab === 'history' ? activeCls : inactiveCls;
+        document.getElementById('btn-portal-tab-track').className = tab === 'track' ? activeCls : inactiveCls;
+
+        if (tab === 'history' && sbCurrentUser) loadCustomerOrders();
       }
 
-      document.getElementById('btn-open-account').addEventListener('click', () => openPortal('account'));
-      document.getElementById('btn-close-customer-portal').addEventListener('click', closePortal);
-      portalModal.addEventListener('click', (e) => { if (e.target === portalModal) closePortal(); });
-      document.getElementById('btn-portal-tab-track').addEventListener('click', () => switchPortalTab('track'));
+      document.getElementById('btn-open-account').addEventListener('click', () => {
+        const notice = document.getElementById('checkout-auth-notice');
+        if (notice) notice.classList.add('hidden');
+        window.__pendingCheckoutAfterAuth = false;
+        openPortal('account');
+      });
+      document.getElementById('btn-close-customer-portal').addEventListener('click', () => {
+        window.__pendingCheckoutAfterAuth = false;
+        closePortal();
+      });
+      portalModal.addEventListener('click', (e) => {
+        if (e.target === portalModal) {
+          window.__pendingCheckoutAfterAuth = false;
+          closePortal();
+        }
+      });
       document.getElementById('btn-portal-tab-account').addEventListener('click', () => switchPortalTab('account'));
+      document.getElementById('btn-portal-tab-history').addEventListener('click', () => switchPortalTab('history'));
+      document.getElementById('btn-portal-tab-track').addEventListener('click', () => switchPortalTab('track'));
+      const btnHistGotoAcc = document.getElementById('btn-history-goto-account');
+      if (btnHistGotoAcc) btnHistGotoAcc.addEventListener('click', () => switchPortalTab('account'));
 
       // Track Order by Folio + Phone RPC
       document.getElementById('track-order-form').addEventListener('submit', async (e) => {
@@ -4883,10 +4951,6 @@
         showToast('Sesión cerrada');
       });
       document.getElementById('btn-customer-refresh-orders').addEventListener('click', loadCustomerOrders);
-      document.getElementById('btn-customer-goto-admin').addEventListener('click', () => {
-        closePortal();
-        setView('admin');
-      });
     }
     initSupabaseIntegration();
 
