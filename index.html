@@ -1250,8 +1250,8 @@
           </div>
 
           <div class="flex items-center gap-4">
-            <div class="w-24 rounded-xl border border-slatex-200 bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 p-1 flex items-center justify-center shrink-0 overflow-hidden" style="height: 72px;">
-              <img id="form-image-preview" src="" alt="Vista previa" class="w-full h-full object-contain" />
+            <div class="w-24 rounded-xl border border-slatex-200 bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 flex items-center justify-center shrink-0 overflow-hidden" style="height: 72px;">
+              <img id="form-image-preview" src="" alt="Vista previa" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
             </div>
             <div class="flex-1 min-w-0">
               <p class="text-[11px] text-slatex-500 mb-1.5">O elige una imagen rápida de galería:</p>
@@ -2016,8 +2016,8 @@
                 </button>
               </div>
 
-              <div class="mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/50 aspect-[4/3] ring-1 ring-white/15 flex items-center justify-center p-2">
-                <img src="${p.image}" alt="${esc(p.name)}" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" />
+              <div class="mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/50 aspect-[4/3] ring-1 ring-white/15 flex items-center justify-center">
+                <img src="${p.image}" alt="${esc(p.name)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-xl group-hover:scale-105 transition-transform duration-500" />
               </div>
 
               <div class="mt-4 min-w-0">
@@ -2068,8 +2068,8 @@
         return `
           <article data-detail="${p.id}" class="detail-card cursor-pointer group liquid-glass-light rounded-3xl hover:border-brand-300/80 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl flex flex-col justify-between overflow-hidden">
             <div>
-              <div class="relative bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 aspect-[4/3] overflow-hidden m-2.5 rounded-2xl flex items-center justify-center p-2">
-                <img src="${p.image}" alt="${esc(p.name)}" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" />
+              <div class="relative bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 aspect-[4/3] overflow-hidden m-2.5 rounded-2xl flex items-center justify-center">
+                <img src="${p.image}" alt="${esc(p.name)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-xl group-hover:scale-105 transition-transform duration-500" />
                 <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-slatex-700 border border-slatex-200/60 shadow-sm">
                   ${esc(p.category)}
                 </span>
@@ -2137,8 +2137,8 @@
         subtotal += lineTotal;
         return `
           <div class="p-3.5 rounded-2xl border border-slatex-200 bg-white flex items-start justify-between gap-3">
-            <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 p-1 flex items-center justify-center shrink-0 overflow-hidden">
-              <img src="${esc(part.image)}" alt="${esc(part.name)}" class="w-full h-full object-contain" />
+            <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 flex items-center justify-center shrink-0 overflow-hidden">
+              <img src="${esc(part.image)}" alt="${esc(part.name)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
             </div>
             <div class="min-w-0 flex-1">
               <span class="font-mono text-[11px] font-bold text-brand-700">${esc(part.partNumber)}</span>
@@ -2188,8 +2188,8 @@
           </button>
         </div>
 
-        <div class="mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 aspect-[16/9] border border-slatex-200/80 flex items-center justify-center p-3">
-          <img src="${p.image}" alt="${esc(p.name)}" class="w-full h-full object-contain" />
+        <div class="mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 aspect-[16/9] border border-slatex-200/80 flex items-center justify-center">
+          <img src="${p.image}" alt="${esc(p.name)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-xl" />
         </div>
 
         <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2231,10 +2231,10 @@
           <div>
             <h4 class="text-[11px] font-bold uppercase tracking-wider text-slatex-400 mb-2">Compatibilidad</h4>
             <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs sm:text-sm text-slatex-700">
-              ${p.compatibility.map((car) => `
+              ${(p.compatibility && p.compatibility.length ? p.compatibility : ['Aplicación universal / consultar']).map((car) => `
                 <li class="flex items-center gap-2">
                   <i data-lucide="check" class="w-4 h-4 text-brand-600 shrink-0"></i>
-                  <span>${car}</span>
+                  <span>${esc(car)}</span>
                 </li>
               `).join('')}
             </ul>
@@ -3310,8 +3310,8 @@
           <tr class="hover:bg-white/60 transition-colors">
             <td class="py-3.5 px-5">
               <div class="flex items-center gap-3">
-                <div class="w-12 h-10 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/80 p-1 flex items-center justify-center shrink-0 overflow-hidden">
-                  <img src="${esc(p.image)}" alt="${esc(p.name)}" class="w-full h-full object-contain" />
+                <div class="w-12 h-10 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/80 flex items-center justify-center shrink-0 overflow-hidden">
+                  <img src="${esc(p.image)}" alt="${esc(p.name)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
                 </div>
                 <div class="min-w-0">
                   <p class="font-bold text-slatex-900 text-xs sm:text-sm truncate max-w-[210px]">${p.name}</p>
@@ -3379,8 +3379,8 @@
       container.innerHTML = PRESET_IMAGES.map((img) => {
         const active = formSelectedImage === img.src;
         return `
-          <button type="button" data-preset-img="${img.src}" class="preset-img-btn shrink-0 rounded-xl overflow-hidden border-2 transition-all ${active ? 'border-brand-600 scale-105' : 'border-transparent opacity-75 hover:opacity-100'}" title="${img.label}">
-            <img src="${img.src}" alt="${img.label}" class="w-11 h-9 object-contain bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 p-0.5" />
+          <button type="button" data-preset-img="${img.src}" class="preset-img-btn shrink-0 w-11 h-9 rounded-xl overflow-hidden border-2 bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 flex items-center justify-center transition-all ${active ? 'border-brand-600 scale-105' : 'border-transparent opacity-75 hover:opacity-100'}" title="${img.label}">
+            <img src="${img.src}" alt="${img.label}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-md" />
           </button>
         `;
       }).join('');
@@ -3530,6 +3530,17 @@
         row.querySelectorAll('input').forEach((inp) => { inp.value = ''; });
       }
     });
+
+    function formatVehicleCompatibility(v) {
+      if (!v) return '';
+      const yrs = Array.isArray(v.years) && v.years.length
+        ? (v.years.length > 1 ? `${v.years[0]}-${v.years[v.years.length - 1]}` : String(v.years[0]))
+        : '';
+      const engs = Array.isArray(v.engines)
+        ? v.engines.filter((e) => e && e !== 'Estándar').join(', ')
+        : '';
+      return [v.make, v.model, yrs, engs].filter(Boolean).join(' ').trim();
+    }
 
     function parseYearRange(str) {
       const clean = (str || '').trim();
@@ -4101,7 +4112,7 @@
             category: r.category, price: Number(r.price), costPrice: 0, supplier: '', barcode: '', priceHistory: [],
             image: r.image_url || './assets/part_oil_filter.jpg', description: r.description || '',
             available: true, featured: Boolean(r.featured), vehicles: vehByPart[r.id] || [],
-            compatibility: (vehByPart[r.id] || []).map((v) => `${v.make} ${v.model}`.trim())
+            compatibility: (vehByPart[r.id] || []).map(formatVehicleCompatibility).filter(Boolean)
           }));
           syncAll();
         }
@@ -4180,8 +4191,8 @@
             const sub = Number(it.price || 0) * Number(it.qty || 1);
             return `
               <div class="flex items-center gap-2.5 bg-white/90 rounded-2xl p-2 border border-slatex-200/70">
-                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 p-1 flex items-center justify-center shrink-0 overflow-hidden">
-                  <img src="${esc(thumb)}" alt="${esc(it.name || 'Pieza')}" class="w-full h-full object-contain" />
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 flex items-center justify-center shrink-0 overflow-hidden">
+                  <img src="${esc(thumb)}" alt="${esc(it.name || 'Pieza')}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
                 </div>
                 <div class="min-w-0 flex-1">
                   <p class="text-xs font-bold text-slatex-900 truncate">${esc(it.qty)}x ${esc(it.name || '')}</p>
@@ -4436,7 +4447,7 @@
             available: true,
             featured: Boolean(r.featured),
             vehicles: vehByPart[r.id] || [],
-            compatibility: (vehByPart[r.id] || []).map((v) => `${v.make} ${v.model} ${(v.years || [])[0] || ''}`.trim())
+            compatibility: (vehByPart[r.id] || []).map(formatVehicleCompatibility).filter(Boolean)
           }));
           syncAll();
         }
