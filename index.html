@@ -1250,7 +1250,9 @@
           </div>
 
           <div class="flex items-center gap-4">
-            <img id="form-image-preview" src="" alt="Vista previa" class="w-24 h-18 object-cover rounded-xl border border-slatex-200 bg-white shrink-0" style="height: 72px;" />
+            <div class="w-24 rounded-xl border border-slatex-200 bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 p-1 flex items-center justify-center shrink-0 overflow-hidden" style="height: 72px;">
+              <img id="form-image-preview" src="" alt="Vista previa" class="w-full h-full object-contain" />
+            </div>
             <div class="flex-1 min-w-0">
               <p class="text-[11px] text-slatex-500 mb-1.5">O elige una imagen rápida de galería:</p>
               <div id="form-preset-images" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
@@ -1953,7 +1955,7 @@
           const matchesVeh = (p.vehicles || []).some((v) => {
             if (make && v.make !== make) return false;
             if (model && v.model !== model) return false;
-            if (year && !v.years.includes(Number(year))) return false;
+            if (year && Array.isArray(v.years) && v.years.length > 0 && !v.years.includes(Number(year))) return false;
             if (engine && !v.engines.includes(engine)) return false;
             return true;
           });
@@ -2135,9 +2137,12 @@
         subtotal += lineTotal;
         return `
           <div class="p-3.5 rounded-2xl border border-slatex-200 bg-white flex items-start justify-between gap-3">
+            <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+              <img src="${esc(part.image)}" alt="${esc(part.name)}" class="w-full h-full object-contain" />
+            </div>
             <div class="min-w-0 flex-1">
-              <span class="font-mono text-[11px] font-bold text-brand-700">${part.partNumber}</span>
-              <h5 class="text-sm font-bold text-slatex-900 leading-snug truncate">${part.name}</h5>
+              <span class="font-mono text-[11px] font-bold text-brand-700">${esc(part.partNumber)}</span>
+              <h5 class="text-sm font-bold text-slatex-900 leading-snug truncate">${esc(part.name)}</h5>
               <p class="text-xs text-slatex-500 mt-0.5">${formatMXN(part.price)} c/u</p>
               <div class="mt-2.5 flex items-center gap-2">
                 <button type="button" data-cart-dec="${part.id}" class="cart-dec-btn w-7 h-7 rounded-full bg-slatex-100 hover:bg-slatex-200 text-slatex-700 font-bold flex items-center justify-center">-</button>
@@ -2404,7 +2409,7 @@
       const yNum = Number(year);
       const engines = [...new Set(
         getAllVehicleEntries()
-          .filter((v) => v.make === make && v.model === model && v.years.includes(yNum))
+          .filter((v) => v.make === make && v.model === model && (!Array.isArray(v.years) || v.years.length === 0 || v.years.includes(yNum)))
           .flatMap((v) => v.engines)
       )].sort((a, b) => a.localeCompare(b, 'es'));
       vehEngineEl.innerHTML = '<option value="">4. Motor</option>' + engines.map((e) => `<option value="${e}">${e}</option>`).join('');
@@ -3177,7 +3182,7 @@
         if (!make || !model) return;
         const years = yearsRaw
           ? yearsRaw.split(',').map((y) => Number(y.trim())).filter((n) => n >= 1950 && n <= 2035)
-          : [2020, 2021, 2022, 2023, 2024, 2025];
+          : [];
         const engines = enginesRaw
           ? enginesRaw.split(',').map((x) => x.trim()).filter(Boolean)
           : ['Estándar'];
@@ -3305,7 +3310,9 @@
           <tr class="hover:bg-white/60 transition-colors">
             <td class="py-3.5 px-5">
               <div class="flex items-center gap-3">
-                <img src="${p.image}" alt="${p.name}" class="w-12 h-9 rounded-xl object-cover border border-slatex-200 bg-slatex-100 shrink-0" />
+                <div class="w-12 h-10 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/80 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                  <img src="${esc(p.image)}" alt="${esc(p.name)}" class="w-full h-full object-contain" />
+                </div>
                 <div class="min-w-0">
                   <p class="font-bold text-slatex-900 text-xs sm:text-sm truncate max-w-[210px]">${p.name}</p>
                   <p class="text-[11px] text-slatex-500">${p.brand} · <span class="text-brand-700 font-semibold">${p.supplier || 'Sin proveedor'}</span></p>
@@ -3373,7 +3380,7 @@
         const active = formSelectedImage === img.src;
         return `
           <button type="button" data-preset-img="${img.src}" class="preset-img-btn shrink-0 rounded-xl overflow-hidden border-2 transition-all ${active ? 'border-brand-600 scale-105' : 'border-transparent opacity-75 hover:opacity-100'}" title="${img.label}">
-            <img src="${img.src}" alt="${img.label}" class="w-11 h-9 object-cover" />
+            <img src="${img.src}" alt="${img.label}" class="w-11 h-9 object-contain bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 p-0.5" />
           </button>
         `;
       }).join('');
@@ -3526,7 +3533,7 @@
 
     function parseYearRange(str) {
       const clean = (str || '').trim();
-      if (!clean) return [2020];
+      if (!clean) return [];
       const match = clean.match(/(\d{4})\s*-\s*(\d{4})/);
       if (match) {
         const start = Number(match[1]);
@@ -3535,8 +3542,8 @@
         for (let y = start; y <= end; y++) arr.push(y);
         return arr;
       }
-      const single = clean.match(/\d{4}/);
-      return single ? [Number(single[0])] : [2020];
+      const many = clean.match(/\d{4}/g);
+      return many ? [...new Set(many.map(Number))] : [];
     }
 
     async function ensureSupabaseSupplierId(supName) {
@@ -4173,7 +4180,9 @@
             const sub = Number(it.price || 0) * Number(it.qty || 1);
             return `
               <div class="flex items-center gap-2.5 bg-white/90 rounded-2xl p-2 border border-slatex-200/70">
-                <img src="${esc(thumb)}" alt="${esc(it.name || 'Pieza')}" class="w-10 h-10 rounded-xl object-cover bg-slatex-100 border border-slatex-200/60 shrink-0" />
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                  <img src="${esc(thumb)}" alt="${esc(it.name || 'Pieza')}" class="w-full h-full object-contain" />
+                </div>
                 <div class="min-w-0 flex-1">
                   <p class="text-xs font-bold text-slatex-900 truncate">${esc(it.qty)}x ${esc(it.name || '')}</p>
                   <p class="text-[10px] text-slatex-500 font-mono truncate">${esc(it.partNumber || '')} · ${formatMXN(sub)}</p>
