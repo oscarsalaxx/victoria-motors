@@ -262,24 +262,24 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <button id="btn-open-account" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full liquid-pill text-slatex-100 hover:text-white hover:border-brand-400/50 text-xs font-semibold transition-all">
-            <i data-lucide="user-circle" class="w-3.5 h-3.5 text-brand-300"></i>
-            <span id="account-btn-label" class="hidden sm:inline">Mi cuenta</span>
-          </button>
-
-          <button id="btn-open-cart" type="button" class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-brand-950/40 transition-all hover:scale-[1.02]">
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <button id="btn-open-cart" type="button" class="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-brand-950/40 transition-all hover:scale-[1.02]">
             <i data-lucide="shopping-bag" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Pedido</span>
             <span id="cart-badge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-slatex-950/75 text-brand-200 text-xs font-bold">0</span>
           </button>
 
+          <button id="btn-open-account" type="button" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full liquid-pill text-slatex-100 hover:text-white hover:border-brand-400/50 text-xs font-semibold transition-all">
+            <i data-lucide="user-circle" class="w-3.5 h-3.5 text-brand-300"></i>
+            <span id="account-btn-label" class="hidden sm:inline">Mi cuenta</span>
+          </button>
+
           <!-- Mode Switcher: Tienda / Admin (solo visible para Admin autenticado) -->
           <div id="view-switcher-wrap" class="hidden items-center p-1 rounded-full liquid-pill">
-            <button id="btn-view-client" type="button" class="px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-slatex-900 shadow-sm">
+            <button id="btn-view-client" type="button" class="px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all bg-white text-slatex-900 shadow-sm">
               Tienda
             </button>
-            <button id="btn-view-admin" type="button" class="px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all text-slatex-300 hover:text-white inline-flex items-center gap-1.5">
+            <button id="btn-view-admin" type="button" class="px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all text-slatex-300 hover:text-white inline-flex items-center gap-1.5">
               <i data-lucide="shield" class="w-3.5 h-3.5"></i>
               <span>Admin</span>
             </button>
@@ -301,7 +301,7 @@
     <div id="hero-car-backdrop" class="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true">
       <div class="relative w-full max-w-5xl h-full flex items-center justify-center animate-car-idle">
         <div class="absolute w-[68%] h-[58%] rounded-full bg-brand-600/25 blur-3xl"></div>
-        <div id="hero-car-stage" class="relative w-[108%] sm:w-[88%] max-w-[920px] aspect-[16/9] opacity-60 translate-y-4 sm:translate-y-5">
+        <div id="hero-car-stage" class="relative w-[96%] sm:w-[88%] max-w-[920px] aspect-[16/9] opacity-60 translate-y-2 sm:translate-y-5">
           <img src="./assets/hero_car.png" alt="" class="hero-car-slide is-active hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_45px_rgba(139,92,246,0.34)]" />
           <img src="./assets/hero_car_2.png" alt="" class="hero-car-slide hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_45px_rgba(139,92,246,0.34)]" />
           <img src="./assets/hero_car_3.png" alt="" class="hero-car-slide hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_45px_rgba(139,92,246,0.34)]" />
@@ -1270,8 +1270,8 @@
           </div>
 
           <div class="flex items-center gap-4">
-            <div class="w-24 rounded-xl border border-slatex-200 bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 flex items-center justify-center shrink-0 overflow-hidden" style="height: 72px;">
-              <img id="form-image-preview" src="" alt="Vista previa" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
+            <div class="relative w-24 rounded-xl border border-slatex-200 bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 shrink-0 overflow-hidden" style="height: 72px;">
+              <img id="form-image-preview" src="" alt="Vista previa" class="absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
             </div>
             <div class="flex-1 min-w-0">
               <p class="text-[11px] text-slatex-500 mb-1.5">O elige una imagen rápida de galería:</p>
@@ -2036,8 +2036,8 @@
                 </button>
               </div>
 
-              <div class="mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/50 aspect-[4/3] ring-1 ring-white/15 flex items-center justify-center">
-                <img src="${p.image}" alt="${esc(p.name)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-xl group-hover:scale-105 transition-transform duration-500" />
+              <div class="relative mt-4 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/50 aspect-[4/3] ring-1 ring-white/15">
+                <img src="${p.image}" alt="${esc(p.name)}" class="absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-xl group-hover:scale-105 transition-transform duration-500" />
               </div>
 
               <div class="mt-4 min-w-0">
@@ -2088,12 +2088,12 @@
         return `
           <article data-detail="${p.id}" class="detail-card cursor-pointer group liquid-glass-light rounded-3xl hover:border-brand-300/80 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl flex flex-col justify-between overflow-hidden">
             <div>
-              <div class="relative bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 aspect-[4/3] overflow-hidden m-2.5 rounded-2xl flex items-center justify-center">
-                <img src="${p.image}" alt="${esc(p.name)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-xl group-hover:scale-105 transition-transform duration-500" />
-                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-slatex-700 border border-slatex-200/60 shadow-sm">
+              <div class="relative bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 aspect-[4/3] overflow-hidden m-2.5 rounded-2xl">
+                <img src="${p.image}" alt="${esc(p.name)}" class="absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-xl group-hover:scale-105 transition-transform duration-500" />
+                <span class="absolute z-10 top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-slatex-700 border border-slatex-200/60 shadow-sm">
                   ${esc(p.category)}
                 </span>
-                <button type="button" data-copy="${esc(p.partNumber)}" class="copy-code-btn absolute top-2.5 right-2.5 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-brand-800 bg-white/90 backdrop-blur-md hover:bg-brand-50 px-2.5 py-0.5 rounded-full shadow-sm border border-slatex-200/60 transition-colors" title="Copiar N° de parte">
+                <button type="button" data-copy="${esc(p.partNumber)}" class="copy-code-btn absolute z-10 top-2.5 right-2.5 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-brand-800 bg-white/90 backdrop-blur-md hover:bg-brand-50 px-2.5 py-0.5 rounded-full shadow-sm border border-slatex-200/60 transition-colors" title="Copiar N° de parte">
                   ${esc(p.partNumber)}
                   <i data-lucide="copy" class="w-3 h-3"></i>
                 </button>
@@ -2157,8 +2157,8 @@
         subtotal += lineTotal;
         return `
           <div class="p-3.5 rounded-2xl border border-slatex-200 bg-white flex items-start justify-between gap-3">
-            <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 flex items-center justify-center shrink-0 overflow-hidden">
-              <img src="${esc(part.image)}" alt="${esc(part.name)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
+            <div class="relative w-14 h-14 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 shrink-0 overflow-hidden">
+              <img src="${esc(part.image)}" alt="${esc(part.name)}" class="absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
             </div>
             <div class="min-w-0 flex-1">
               <span class="font-mono text-[11px] font-bold text-brand-700">${esc(part.partNumber)}</span>
@@ -2208,8 +2208,8 @@
           </button>
         </div>
 
-        <div class="mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 aspect-[16/9] border border-slatex-200/80 flex items-center justify-center">
-          <img src="${p.image}" alt="${esc(p.name)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-xl" />
+        <div class="relative mt-4 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 aspect-[16/9] border border-slatex-200/80">
+          <img src="${p.image}" alt="${esc(p.name)}" class="absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-xl" />
         </div>
 
         <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3339,8 +3339,8 @@
           <tr class="hover:bg-white/60 transition-colors">
             <td class="py-3.5 px-5">
               <div class="flex items-center gap-3">
-                <div class="w-12 h-10 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/80 flex items-center justify-center shrink-0 overflow-hidden">
-                  <img src="${esc(p.image)}" alt="${esc(p.name)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
+                <div class="relative w-12 h-10 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/80 shrink-0 overflow-hidden">
+                  <img src="${esc(p.image)}" alt="${esc(p.name)}" class="absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
                 </div>
                 <div class="min-w-0">
                   <p class="font-bold text-slatex-900 text-xs sm:text-sm truncate max-w-[210px]">${p.name}</p>
@@ -3408,8 +3408,8 @@
       container.innerHTML = PRESET_IMAGES.map((img) => {
         const active = formSelectedImage === img.src;
         return `
-          <button type="button" data-preset-img="${img.src}" class="preset-img-btn shrink-0 w-11 h-9 rounded-xl overflow-hidden border-2 bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 flex items-center justify-center transition-all ${active ? 'border-brand-600 scale-105' : 'border-transparent opacity-75 hover:opacity-100'}" title="${img.label}">
-            <img src="${img.src}" alt="${img.label}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-md" />
+          <button type="button" data-preset-img="${img.src}" class="preset-img-btn relative shrink-0 w-11 h-9 rounded-xl overflow-hidden border-2 bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 transition-all ${active ? 'border-brand-600 scale-105' : 'border-transparent opacity-75 hover:opacity-100'}" title="${img.label}">
+            <img src="${img.src}" alt="${img.label}" class="absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-md" />
           </button>
         `;
       }).join('');
@@ -4223,8 +4223,8 @@
             const sub = Number(it.price || 0) * Number(it.qty || 1);
             return `
               <div class="flex items-center gap-2.5 bg-white/90 rounded-2xl p-2 border border-slatex-200/70">
-                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 flex items-center justify-center shrink-0 overflow-hidden">
-                  <img src="${esc(thumb)}" alt="${esc(it.name || 'Pieza')}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
+                <div class="relative w-11 h-11 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 shrink-0 overflow-hidden">
+                  <img src="${esc(thumb)}" alt="${esc(it.name || 'Pieza')}" class="absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
                 </div>
                 <div class="min-w-0 flex-1">
                   <p class="text-xs font-bold text-slatex-900 truncate">${esc(it.qty)}x ${esc(it.name || '')}</p>
