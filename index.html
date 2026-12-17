@@ -551,14 +551,13 @@
       <!-- Vista Pedidos en Admin (accesible desde el botón superior de Pedidos) -->
       <div id="admin-orders-section" class="hidden space-y-4">
         <div class="liquid-glass-light rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <button id="btn-orders-back-catalog" type="button" class="h-9 px-3.5 rounded-full bg-white border border-slatex-200 hover:border-brand-300 text-xs font-semibold text-slatex-700 inline-flex items-center gap-1.5 shrink-0">
-              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-              <span>Catálogo</span>
-            </button>
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-2xl bg-brand-100 text-brand-700 flex items-center justify-center shrink-0">
+              <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+            </div>
             <div>
-              <h3 class="text-base font-extrabold text-slatex-900">Pedidos recibidos en línea</h3>
-              <p class="text-xs text-slatex-500">Confirma con la palomita (✓) para moverlos a Confirmados y Enviados</p>
+              <h3 class="text-sm sm:text-base font-bold text-slatex-900">Pedidos recibidos en línea</h3>
+              <p class="text-[11px] text-slatex-500">Confirma con la palomita (✓) para moverlos a Confirmados y Enviados</p>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -4180,8 +4179,6 @@
     document.getElementById('btn-admin-tab-orders').addEventListener('click', () => switchAdminSubtab('orders'));
     document.getElementById('btn-admin-tab-suppliers').addEventListener('click', () => switchAdminSubtab('suppliers'));
     document.getElementById('btn-admin-tab-lists').addEventListener('click', () => switchAdminSubtab('lists'));
-    const btnOrdersBack = document.getElementById('btn-orders-back-catalog');
-    if (btnOrdersBack) btnOrdersBack.addEventListener('click', () => switchAdminSubtab('catalog'));
     const heroOrdersBtn = document.getElementById('btn-hero-admin-orders');
     if (heroOrdersBtn) {
       heroOrdersBtn.addEventListener('click', () => {
