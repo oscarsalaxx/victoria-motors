@@ -316,25 +316,19 @@
       object-fit: contain;
       display: block;
     }
-    /* Balanced Hero: Larger Centered Shield flanked by two car carousels */
-    @keyframes shieldWatermarkPulse {
-      0%, 100% { transform: translate3d(-50%, -50%, 0) scale(1); opacity: 0.34; }
-      50% { transform: translate3d(-50%, -50%, 0) scale(1.035); opacity: 0.44; }
-    }
+    /* Clean Static Centered Shield flanked by two car carousels */
     .hero-shield-watermark {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: min(62vw, 490px);
+      width: min(46vw, 350px);
       height: auto;
       z-index: 0;
+      opacity: 0.38;
       transform: translate3d(-50%, -50%, 0);
       pointer-events: none;
       user-select: none;
-      filter: drop-shadow(0 0 70px rgba(139, 92, 246, 0.56));
-      -webkit-mask-image: radial-gradient(ellipse 74% 74% at 50% 48%, rgba(0,0,0,1) 40%, rgba(0,0,0,0.58) 74%, transparent 100%);
-      mask-image: radial-gradient(ellipse 74% 74% at 50% 48%, rgba(0,0,0,1) 40%, rgba(0,0,0,0.58) 74%, transparent 100%);
-      animation: shieldWatermarkPulse 10s ease-in-out infinite;
+      filter: drop-shadow(0 0 42px rgba(139, 92, 246, 0.35));
     }
     /* Subtle Studio Gray Rounded Vignette on Product Images */
     .part-image-glaze {
@@ -419,7 +413,6 @@
 
     <!-- Escudo Victoria Motors central grande + Dos carruseles de autos laterales -->
     <div id="hero-car-backdrop" class="absolute inset-0 pointer-events-none select-none overflow-hidden" aria-hidden="true">
-      <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[78%] h-[78%] rounded-full bg-brand-600/26 blur-3xl"></div>
       <img src="./assets/victoria_shield.png" alt="" class="hero-shield-watermark" />
 
       <!-- Auto flanco izquierdo -->
@@ -530,6 +523,18 @@
 
   <!-- Main Content -->
   <main class="relative flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11 space-y-10">
+
+    <!-- Featured Available Spotlight -->
+    <section id="featured-stock-section" class="space-y-4">
+      <div class="flex items-end justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-brand-600">Envío a todo México</span>
+          <h3 class="text-lg sm:text-xl font-bold text-slatex-900 mt-0.5">Refacciones Destacadas</h3>
+        </div>
+      </div>
+
+      <div id="featured-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+    </section>
 
     <!-- Carruseles de Marcas de Refacciones y Marcas de Autos (bucle infinito continuo) -->
     <section id="brands-carousel-section" class="space-y-3" aria-label="Marcas de refacciones y autos">
@@ -711,17 +716,6 @@
       </div>
     </section>
 
-    <!-- Featured Available Spotlight -->
-    <section id="featured-stock-section" class="space-y-4">
-      <div class="flex items-end justify-between gap-4">
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-widest text-brand-600">Envío a todo México</span>
-          <h3 class="text-lg sm:text-xl font-bold text-slatex-900 mt-0.5">Refacciones Destacadas</h3>
-        </div>
-      </div>
-
-      <div id="featured-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
-    </section>
 
     <!-- Catalog Section -->
     <section class="space-y-5">
