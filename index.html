@@ -842,6 +842,9 @@
       <!-- Product Grid -->
       <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
+      <!-- Catalog Pagination -->
+      <div id="catalog-pagination" class="hidden mt-6"></div>
+
       <!-- Empty State -->
       <div id="empty-state" class="hidden liquid-glass-light rounded-3xl p-10 text-center max-w-md mx-auto">
         <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mx-auto mb-3">
@@ -1212,6 +1215,7 @@
         <div id="admin-empty-state" class="hidden p-10 text-center text-sm text-slatex-500">
           No hay refacciones que coincidan con tu filtro.
         </div>
+        <div id="admin-pagination" class="hidden px-5 py-4 border-t border-slatex-200/70 bg-white/40"></div>
       </div>
       </div>
       </div>
@@ -2556,6 +2560,67 @@
       }).join('');
     }
 
+    const CATALOG_PAGE_SIZE = 30;
+    const ADMIN_PAGE_SIZE = 30;
+    let catalogPage = 1;
+    let adminPage = 1;
+    const DEFAULT_FALLBACK_YEARS = Array.from({ length: 47 }, (_, i) => 2026 - i);
+
+    function renderPaginationBar(container, currentPage, totalItems, pageSize, onPageChange) {
+      if (!container) return;
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+      if (totalItems <= pageSize) {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+      container.classList.remove('hidden');
+      const start = (currentPage - 1) * pageSize + 1;
+      const end = Math.min(totalItems, currentPage * pageSize);
+
+      const pages = [];
+      const pushPage = (p) => { if (!pages.includes(p)) pages.push(p); };
+      pushPage(1);
+      for (let p = Math.max(2, currentPage - 1); p <= Math.min(totalPages - 1, currentPage + 1); p++) pushPage(p);
+      if (totalPages > 1) pushPage(totalPages);
+
+      let buttonsHtml = '';
+      let prev = 0;
+      for (const p of pages) {
+        if (prev && p - prev > 1) {
+          buttonsHtml += '<span class="px-1.5 text-xs text-slatex-400 select-none">…</span>';
+        }
+        const active = p === currentPage;
+        buttonsHtml += `<button type="button" data-page="${p}" class="pag-btn min-w-[34px] h-8 px-2.5 rounded-full text-xs font-semibold transition-colors ${active ? 'bg-brand-600 text-white shadow-sm' : 'bg-white border border-slatex-200 text-slatex-700 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700'}">${p}</button>`;
+        prev = p;
+      }
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p class="text-xs text-slatex-500 font-medium">
+            Página <strong class="text-slatex-800">${currentPage}</strong> de <strong class="text-slatex-800">${totalPages}</strong>
+            <span class="mx-1.5 text-slatex-300">·</span>
+            Mostrando <strong class="text-slatex-800">${start}–${end}</strong> de <strong class="text-slatex-800">${totalItems}</strong>
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-1.5">
+            <button type="button" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''} class="pag-btn h-8 px-3 rounded-full text-xs font-semibold bg-white border border-slatex-200 text-slatex-700 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">« Anterior</button>
+            ${buttonsHtml}
+            <button type="button" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''} class="pag-btn h-8 px-3 rounded-full text-xs font-semibold bg-white border border-slatex-200 text-slatex-700 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">Siguiente »</button>
+          </div>
+        </div>
+      `;
+
+      container.querySelectorAll('.pag-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          const next = Number(btn.getAttribute('data-page'));
+          if (next >= 1 && next <= totalPages && next !== currentPage) {
+            onPageChange(next);
+          }
+        });
+      });
+    }
+
     function renderCatalog() {
       const list = getFilteredParts();
       const grid = document.getElementById('catalog-grid');
@@ -2572,15 +2637,21 @@
       const vehSuffix = vehParts.length ? ` para <strong class="text-brand-700">${vehParts.join(' ')}</strong>` : '';
       summary.innerHTML = `<strong class="text-slatex-800">${list.length}</strong> ${list.length === 1 ? 'refacción' : 'refacciones'}${vehSuffix}`;
 
+      const pagEl = document.getElementById('catalog-pagination');
       if (list.length === 0) {
         grid.innerHTML = '';
         empty.classList.remove('hidden');
+        if (pagEl) { pagEl.classList.add('hidden'); pagEl.innerHTML = ''; }
         lucide.createIcons();
         return;
       }
 
+      const totalPages = Math.max(1, Math.ceil(list.length / CATALOG_PAGE_SIZE));
+      if (catalogPage > totalPages) catalogPage = 1;
+      const pageItems = list.slice((catalogPage - 1) * CATALOG_PAGE_SIZE, catalogPage * CATALOG_PAGE_SIZE);
+
       empty.classList.add('hidden');
-      grid.innerHTML = list.map((p) => {
+      grid.innerHTML = pageItems.map((p) => {
         const inCartQty = state.cart[p.id] || 0;
 
         return `
@@ -2630,6 +2701,12 @@
           </article>
         `;
       }).join('');
+      renderPaginationBar(pagEl, catalogPage, list.length, CATALOG_PAGE_SIZE, (nextPage) => {
+        catalogPage = nextPage;
+        renderCatalog();
+        const catGrid = document.getElementById('catalog-grid');
+        if (catGrid) catGrid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
 
       lucide.createIcons();
     }
@@ -2854,6 +2931,7 @@
     const clearSearchBtn = document.getElementById('btn-clear-search');
 
     searchInput.addEventListener('input', (e) => {
+      catalogPage = 1;
       state.search = e.target.value;
       clearSearchBtn.classList.toggle('hidden', state.search.length === 0);
       renderFeatured();
@@ -3131,11 +3209,14 @@
         vehYearEl.disabled = true;
         return;
       }
-      const years = [...new Set(
+      let years = [...new Set(
         getAllVehicleEntries()
           .filter((v) => v.make === make && v.model === model)
-          .flatMap((v) => v.years)
+          .flatMap((v) => Array.isArray(v.years) ? v.years : [])
+          .filter((y) => Number.isFinite(Number(y)))
+          .map((y) => Number(y))
       )].sort((a, b) => b - a);
+      if (!years.length) years = DEFAULT_FALLBACK_YEARS;
       vehYearEl.innerHTML = '<option value="">3. Año</option>' + years.map((y) => `<option value="${y}">${y}</option>`).join('');
       vehYearEl.disabled = false;
       if (window.syncSearchableSelect) { syncSearchableSelect(vehMakeEl); syncSearchableSelect(vehModelEl); syncSearchableSelect(vehYearEl); syncSearchableSelect(vehEngineEl); }
@@ -3148,16 +3229,20 @@
         return;
       }
       const yNum = Number(year);
-      const engines = [...new Set(
+      let engines = [...new Set(
         getAllVehicleEntries()
           .filter((v) => v.make === make && v.model === model && (!Array.isArray(v.years) || v.years.length === 0 || v.years.includes(yNum)))
-          .flatMap((v) => v.engines)
+          .flatMap((v) => Array.isArray(v.engines) ? v.engines : [])
+          .filter(Boolean)
       )].sort((a, b) => a.localeCompare(b, 'es'));
+      if (!engines.length) engines = ['Estándar / Consultar'];
       vehEngineEl.innerHTML = '<option value="">4. Motor</option>' + engines.map((e) => `<option value="${e}">${e}</option>`).join('');
       vehEngineEl.disabled = false;
+      if (window.syncSearchableSelect) { syncSearchableSelect(vehEngineEl); }
     }
 
     vehMakeEl.addEventListener('change', (e) => {
+      catalogPage = 1;
       state.vehicle = { make: e.target.value, model: '', year: '', engine: '' };
       populateModels(state.vehicle.make);
       populateYears('', '');
@@ -3216,6 +3301,7 @@
 
 
     document.getElementById('sort-select').addEventListener('change', (e) => {
+      catalogPage = 1;
       state.sort = e.target.value;
       renderCatalog();
     });
@@ -4144,14 +4230,20 @@
       const tbody = document.getElementById('admin-table-body');
       const empty = document.getElementById('admin-empty-state');
 
+      const adminPagEl = document.getElementById('admin-pagination');
       if (filtered.length === 0) {
         tbody.innerHTML = '';
         empty.classList.remove('hidden');
+        if (adminPagEl) { adminPagEl.classList.add('hidden'); adminPagEl.innerHTML = ''; }
         return;
       }
       empty.classList.add('hidden');
 
-      tbody.innerHTML = filtered.map((p) => {
+      const adminTotalPages = Math.max(1, Math.ceil(filtered.length / ADMIN_PAGE_SIZE));
+      if (adminPage > adminTotalPages) adminPage = 1;
+      const adminPageItems = filtered.slice((adminPage - 1) * ADMIN_PAGE_SIZE, adminPage * ADMIN_PAGE_SIZE);
+
+      tbody.innerHTML = adminPageItems.map((p) => {
         const cost = Number(p.costPrice) || 0;
         const sale = Number(p.price) || 0;
         const { diff, pct } = calcMarginInfo(cost, sale);
@@ -4209,11 +4301,18 @@
           </tr>
         `;
       }).join('');
+      renderPaginationBar(adminPagEl, adminPage, filtered.length, ADMIN_PAGE_SIZE, (nextPage) => {
+        adminPage = nextPage;
+        renderAdmin();
+        const tbl = document.getElementById('admin-table-body');
+        if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
 
       lucide.createIcons();
     }
 
     document.getElementById('admin-search-input').addEventListener('input', (e) => {
+      adminPage = 1;
       adminSearch = e.target.value;
       renderAdmin();
     });
@@ -4382,13 +4481,14 @@
 
     function getVehicleYearsList(make, model) {
       if (!make || !model) return [];
-      return [...new Set(
+      const list = [...new Set(
         getAllVehicleEntries()
           .filter((v) => v.make === make && v.model === model)
           .flatMap((v) => Array.isArray(v.years) ? v.years : [])
           .filter((y) => Number.isFinite(Number(y)))
           .map((y) => Number(y))
       )].sort((a, b) => b - a);
+      return list.length ? list : DEFAULT_FALLBACK_YEARS;
     }
 
     function getVehicleEnginesList(make, model) {
