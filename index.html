@@ -239,10 +239,22 @@
       transform: translate3d(-48px, 6px, 0) scale(1.04);
       filter: blur(8px);
     }
-    /* Infinite Brand Logos Marquee */
-    @keyframes brandMarquee {
+    /* Infinite Dual Brand Logos Marquee (Zero hover/touch jitter) */
+    @keyframes brandMarqueeLeft {
       0% { transform: translate3d(0, 0, 0); }
       100% { transform: translate3d(-50%, 0, 0); }
+    }
+    @keyframes brandMarqueeRight {
+      0% { transform: translate3d(-50%, 0, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+    .brands-marquee-viewport {
+      overflow: hidden;
+      overflow-x: clip;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
     }
     .brands-marquee-mask {
       -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
@@ -253,31 +265,26 @@
       width: max-content;
       align-items: center;
       gap: 0.875rem;
-      animation: brandMarquee 95s linear infinite;
+      animation: brandMarqueeLeft 95s linear infinite;
       will-change: transform;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
-    .brands-marquee-viewport:hover .brands-marquee-track {
-      animation-play-state: paused;
+    .brands-marquee-track.is-reverse {
+      animation: brandMarqueeRight 42s linear infinite;
     }
     .brand-logo-tile {
-      height: 56px;
+      height: 54px;
       min-width: 112px;
-      padding: 0.5rem 1rem;
+      padding: 0.45rem 1rem;
       border-radius: 1rem;
-      background: rgba(255, 255, 255, 0.78);
-      border: 1px solid rgba(203, 213, 225, 0.72);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.86) 0%, rgba(245, 243, 255, 0.78) 100%);
+      border: 1px solid rgba(196, 181, 253, 0.55);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: transform 0.25s ease, border-color 0.25s ease, background-color 0.25s ease, opacity 0.25s ease;
-      opacity: 0.86;
-    }
-    .brand-logo-tile:hover {
-      opacity: 1;
-      transform: translateY(-2px);
-      background: rgba(255, 255, 255, 0.96);
-      border-color: rgba(139, 92, 246, 0.45);
+      opacity: 0.9;
     }
     .brand-logo-tile img {
       max-height: 36px;
@@ -285,7 +292,44 @@
       width: auto;
       height: auto;
       object-fit: contain;
-      filter: grayscale(100%) contrast(0.95);
+    }
+    /* Subtle Hero Giant Emblem Watermark */
+    @keyframes shieldWatermarkPulse {
+      0%, 100% { transform: translate3d(-50%, -50%, 0) scale(1); opacity: 0.22; }
+      50% { transform: translate3d(-50%, -50%, 0) scale(1.04); opacity: 0.30; }
+    }
+    .hero-shield-watermark {
+      position: absolute;
+      left: 50%;
+      top: 47%;
+      width: min(72vw, 560px);
+      height: auto;
+      transform: translate3d(-50%, -50%, 0);
+      pointer-events: none;
+      user-select: none;
+      filter: drop-shadow(0 0 65px rgba(139, 92, 246, 0.55)) saturate(1.1);
+      -webkit-mask-image: radial-gradient(ellipse 68% 66% at 50% 45%, rgba(0,0,0,0.95) 28%, rgba(0,0,0,0.45) 68%, transparent 100%);
+      mask-image: radial-gradient(ellipse 68% 66% at 50% 45%, rgba(0,0,0,0.95) 28%, rgba(0,0,0,0.45) 68%, transparent 100%);
+      animation: shieldWatermarkPulse 9s ease-in-out infinite;
+    }
+    /* Subtle Purple + Gray Glaze Overlay on Product Images */
+    .part-image-glaze {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background:
+        radial-gradient(ellipse 90% 80% at 50% 50%, rgba(255, 255, 255, 0) 48%, rgba(124, 58, 237, 0.10) 100%),
+        linear-gradient(180deg, rgba(15, 23, 42, 0.04) 0%, rgba(124, 58, 237, 0.05) 55%, rgba(76, 29, 149, 0.13) 100%);
+    }
+    .part-image-glaze-dark {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background:
+        radial-gradient(ellipse 88% 78% at 50% 48%, rgba(255, 255, 255, 0) 44%, rgba(76, 29, 149, 0.16) 100%),
+        linear-gradient(180deg, rgba(30, 27, 75, 0.05) 0%, rgba(109, 40, 217, 0.08) 60%, rgba(15, 23, 42, 0.18) 100%);
     }
   </style>
 </head>
@@ -345,11 +389,12 @@
     <div class="absolute -bottom-24 right-0 w-96 h-96 rounded-full bg-purple-500/20 blur-3xl animate-float-reverse pointer-events-none"></div>
     <div class="absolute top-12 right-1/4 w-44 h-44 rounded-full bg-violet-400/10 blur-2xl animate-float-slow pointer-events-none"></div>
 
-    <!-- Carrusel dinámico de autos tuneados morado/negro con movimiento, blur y parallax -->
+    <!-- Escudo Victoria Motors gigante desvanecido + Carrusel dinámico de autos -->
     <div id="hero-car-backdrop" class="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true">
+      <div class="absolute w-[74%] h-[68%] rounded-full bg-brand-600/28 blur-3xl"></div>
+      <img src="./assets/victoria_shield.png" alt="" class="hero-shield-watermark" />
       <div class="relative w-full max-w-5xl h-full flex items-center justify-center animate-car-idle">
-        <div class="absolute w-[68%] h-[58%] rounded-full bg-brand-600/25 blur-3xl"></div>
-        <div id="hero-car-stage" class="relative w-[96%] sm:w-[88%] max-w-[920px] aspect-[16/9] opacity-60 translate-y-2 sm:translate-y-5">
+        <div id="hero-car-stage" class="relative w-[96%] sm:w-[88%] max-w-[920px] aspect-[16/9] opacity-55 translate-y-2 sm:translate-y-5">
           <img src="./assets/hero_car.png" alt="" class="hero-car-slide is-active hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_45px_rgba(139,92,246,0.34)]" />
           <img src="./assets/hero_car_2.png" alt="" class="hero-car-slide hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_45px_rgba(139,92,246,0.34)]" />
           <img src="./assets/hero_car_3.png" alt="" class="hero-car-slide hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_45px_rgba(139,92,246,0.34)]" />
@@ -446,129 +491,174 @@
   <!-- Main Content -->
   <main class="relative flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11 space-y-10">
 
-    <!-- Carrusel de Marcas de Refacciones (extraídas de la lona oficial) -->
-    <section id="brands-carousel-section" class="space-y-3" aria-label="Marcas de refacciones">
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2">
-          <span class="w-1.5 h-1.5 rounded-full bg-brand-500"></span>
-          <p class="text-[11px] font-bold uppercase tracking-widest text-slatex-500">Marcas de refacciones que manejamos</p>
-        </div>
-        <span class="hidden sm:inline text-[11px] text-slatex-400">+56 marcas disponibles</span>
-      </div>
-      <div class="brands-marquee-viewport brands-marquee-mask overflow-hidden py-1">
+    <!-- Carruseles de Marcas de Refacciones y Marcas de Autos -->
+    <section id="brands-carousel-section" class="space-y-3" aria-label="Marcas de refacciones y autos">
+      <div class="brands-marquee-viewport brands-marquee-mask py-0.5">
         <div class="brands-marquee-track">
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_01.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_02.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_03.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_04.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_05.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_06.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_07.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_08.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_09.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_10.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_11.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_12.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_13.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_14.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_15.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_16.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_17.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_18.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_19.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_20.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_21.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_22.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_23.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_24.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_25.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_26.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_27.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_28.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_29.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_30.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_31.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_32.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_33.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_34.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_35.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_36.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_37.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_38.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_39.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_40.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_41.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_42.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_43.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_44.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_45.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_46.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_47.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_48.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_49.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_50.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_51.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_52.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_53.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_54.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_55.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_56.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_01.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_02.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_03.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_04.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_05.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_06.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_07.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_08.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_09.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_10.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_11.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_12.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_13.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_14.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_15.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_16.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_17.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_18.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_19.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_20.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_21.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_22.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_23.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_24.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_25.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_26.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_27.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_28.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_29.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_30.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_31.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_32.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_33.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_34.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_35.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_36.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_37.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_38.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_39.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_40.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_41.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_42.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_43.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_44.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_45.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_46.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_47.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_48.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_49.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_50.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_51.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_52.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_53.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_54.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_55.png" alt="Marca de refacción" loading="lazy" /></div>
-            <div class="brand-logo-tile"><img src="./assets/brands/brand_56.png" alt="Marca de refacción" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_01.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_02.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_03.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_04.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_05.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_06.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_07.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_08.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_09.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_10.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_11.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_12.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_13.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_14.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_15.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_16.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_17.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_18.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_19.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_20.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_21.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_22.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_23.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_24.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_25.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_26.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_27.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_28.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_29.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_30.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_31.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_32.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_33.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_34.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_35.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_36.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_37.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_38.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_39.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_40.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_41.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_42.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_43.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_44.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_45.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_46.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_47.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_48.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_49.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_50.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_51.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_52.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_53.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_54.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_55.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_56.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_01.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_02.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_03.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_04.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_05.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_06.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_07.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_08.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_09.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_10.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_11.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_12.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_13.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_14.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_15.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_16.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_17.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_18.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_19.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_20.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_21.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_22.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_23.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_24.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_25.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_26.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_27.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_28.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_29.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_30.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_31.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_32.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_33.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_34.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_35.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_36.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_37.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_38.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_39.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_40.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_41.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_42.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_43.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_44.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_45.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_46.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_47.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_48.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_49.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_50.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_51.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_52.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_53.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_54.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_55.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/brands/brand_56.png" alt="" loading="lazy" /></div>
+        </div>
+      </div>
+      <div class="brands-marquee-viewport brands-marquee-mask py-0.5">
+        <div class="brands-marquee-track is-reverse">
+            <div class="brand-logo-tile"><img src="./assets/cars/car_01.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_02.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_03.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_04.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_05.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_06.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_07.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_08.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_09.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_10.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_11.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_12.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_01.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_02.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_03.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_04.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_05.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_06.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_07.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_08.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_09.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_10.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_11.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_12.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_01.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_02.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_03.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_04.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_05.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_06.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_07.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_08.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_09.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_10.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_11.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_12.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_01.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_02.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_03.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_04.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_05.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_06.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_07.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_08.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_09.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_10.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_11.png" alt="" loading="lazy" /></div>
+            <div class="brand-logo-tile"><img src="./assets/cars/car_12.png" alt="" loading="lazy" /></div>
         </div>
       </div>
     </section>
@@ -2302,6 +2392,7 @@
                 return `
                   <div class="gallery-wrap relative mt-4 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/50 aspect-[4/3] ring-1 ring-white/15" data-part-gallery="${p.id}" data-img-idx="0">
                     <img src="${esc(imgs[0])}" alt="${esc(p.name)}" class="gallery-slide-img absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-xl group-hover:scale-105 transition-transform duration-500" />
+                    <div class="part-image-glaze-dark"></div>
                     ${multi ? `
                       <button type="button" data-gallery-nav="-1" class="gallery-nav-btn absolute z-10 left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm transition-colors" aria-label="Imagen anterior">‹</button>
                       <button type="button" data-gallery-nav="1" class="gallery-nav-btn absolute z-10 right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm transition-colors" aria-label="Siguiente imagen">›</button>
@@ -2367,6 +2458,7 @@
                 return `
                   <div class="gallery-wrap relative bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 aspect-[4/3] overflow-hidden m-2.5 rounded-2xl" data-part-gallery="${p.id}" data-img-idx="0">
                     <img src="${esc(imgs[0])}" alt="${esc(p.name)}" class="gallery-slide-img absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-xl group-hover:scale-105 transition-transform duration-500" />
+                    <div class="part-image-glaze"></div>
                     <span class="absolute z-10 top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-slatex-700 border border-slatex-200/60 shadow-sm">
                       ${esc(p.category)}
                     </span>
@@ -2500,6 +2592,7 @@
           return `
             <div class="gallery-wrap relative mt-4 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 aspect-[16/9] border border-slatex-200/80" data-part-gallery="${p.id}" data-img-idx="0">
               <img src="${esc(imgs[0])}" alt="${esc(p.name)}" class="gallery-slide-img absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-xl" />
+              <div class="part-image-glaze"></div>
               ${multi ? `
                 <button type="button" data-gallery-nav="-1" class="gallery-nav-btn absolute z-10 left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white text-base flex items-center justify-center backdrop-blur-sm transition-colors" aria-label="Imagen anterior">‹</button>
                 <button type="button" data-gallery-nav="1" class="gallery-nav-btn absolute z-10 right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white text-base flex items-center justify-center backdrop-blur-sm transition-colors" aria-label="Siguiente imagen">›</button>
