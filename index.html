@@ -215,28 +215,43 @@
     .animate-car-idle {
       animation: carIdlePulse 14s ease-in-out infinite;
     }
-    #hero-car-stage {
+    .hero-car-flank {
       will-change: transform, opacity, filter;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease-out, filter 0.28s ease-out;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease-out, filter 0.3s ease-out;
     }
-    .hero-car-slide {
+    .hero-car-mirror {
+      transform: scaleX(-1);
+    }
+    .hero-car-slide-left,
+    .hero-car-slide-right {
       position: absolute;
       inset: 0;
       margin: auto;
       opacity: 0;
-      transform: translate3d(48px, 14px, 0) scale(0.96);
       filter: blur(8px);
       transition: opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1), transform 1.35s cubic-bezier(0.22, 1, 0.36, 1), filter 1.15s ease-out;
       pointer-events: none;
     }
-    .hero-car-slide.is-active {
+    .hero-car-slide-left {
+      transform: translate3d(-28px, 12px, 0) scale(0.95);
+    }
+    .hero-car-slide-right {
+      transform: translate3d(28px, 12px, 0) scale(0.95);
+    }
+    .hero-car-slide-left.is-active,
+    .hero-car-slide-right.is-active {
       opacity: 1;
       transform: translate3d(0px, 0px, 0) scale(1);
       filter: blur(0px);
     }
-    .hero-car-slide.is-leaving {
+    .hero-car-slide-left.is-leaving {
       opacity: 0;
-      transform: translate3d(-48px, 6px, 0) scale(1.04);
+      transform: translate3d(22px, 6px, 0) scale(1.03);
+      filter: blur(8px);
+    }
+    .hero-car-slide-right.is-leaving {
+      opacity: 0;
+      transform: translate3d(-22px, 6px, 0) scale(1.03);
       filter: blur(8px);
     }
     /* Seamless Infinite Dual Brand Logos Marquee (Slow, GPU-smooth, zero jump) */
@@ -301,24 +316,24 @@
       object-fit: contain;
       display: block;
     }
-    /* Orderly Hero: Shield clearly behind and above, Car smaller & lower */
+    /* Balanced Hero: Larger Centered Shield flanked by two car carousels */
     @keyframes shieldWatermarkPulse {
-      0%, 100% { transform: translate3d(-50%, -50%, 0) scale(1); opacity: 0.28; }
-      50% { transform: translate3d(-50%, -50%, 0) scale(1.03); opacity: 0.36; }
+      0%, 100% { transform: translate3d(-50%, -50%, 0) scale(1); opacity: 0.34; }
+      50% { transform: translate3d(-50%, -50%, 0) scale(1.035); opacity: 0.44; }
     }
     .hero-shield-watermark {
       position: absolute;
       left: 50%;
-      top: 33%;
-      width: min(56vw, 410px);
+      top: 50%;
+      width: min(62vw, 490px);
       height: auto;
       z-index: 0;
       transform: translate3d(-50%, -50%, 0);
       pointer-events: none;
       user-select: none;
-      filter: drop-shadow(0 0 55px rgba(139, 92, 246, 0.48));
-      -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 44%, rgba(0,0,0,1) 34%, rgba(0,0,0,0.52) 70%, transparent 100%);
-      mask-image: radial-gradient(ellipse 72% 72% at 50% 44%, rgba(0,0,0,1) 34%, rgba(0,0,0,0.52) 70%, transparent 100%);
+      filter: drop-shadow(0 0 70px rgba(139, 92, 246, 0.56));
+      -webkit-mask-image: radial-gradient(ellipse 74% 74% at 50% 48%, rgba(0,0,0,1) 40%, rgba(0,0,0,0.58) 74%, transparent 100%);
+      mask-image: radial-gradient(ellipse 74% 74% at 50% 48%, rgba(0,0,0,1) 40%, rgba(0,0,0,0.58) 74%, transparent 100%);
       animation: shieldWatermarkPulse 10s ease-in-out infinite;
     }
     /* Subtle Studio Gray Rounded Vignette on Product Images */
@@ -402,18 +417,30 @@
     <div class="absolute -bottom-24 right-0 w-96 h-96 rounded-full bg-purple-500/20 blur-3xl animate-float-reverse pointer-events-none"></div>
     <div class="absolute top-12 right-1/4 w-44 h-44 rounded-full bg-violet-400/10 blur-2xl animate-float-slow pointer-events-none"></div>
 
-    <!-- Escudo Victoria Motors gigante desvanecido + Carrusel dinámico de autos -->
-    <div id="hero-car-backdrop" class="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true">
-      <div class="absolute w-[74%] h-[68%] rounded-full bg-brand-600/28 blur-3xl"></div>
+    <!-- Escudo Victoria Motors central grande + Dos carruseles de autos laterales -->
+    <div id="hero-car-backdrop" class="absolute inset-0 pointer-events-none select-none overflow-hidden" aria-hidden="true">
+      <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[78%] h-[78%] rounded-full bg-brand-600/26 blur-3xl"></div>
       <img src="./assets/victoria_shield.png" alt="" class="hero-shield-watermark" />
-      <div class="relative z-[1] w-full max-w-4xl h-full flex items-end justify-center animate-car-idle pb-0 sm:pb-1">
-        <div id="hero-car-stage" class="relative w-[82%] sm:w-[64%] max-w-[660px] aspect-[16/9] opacity-65 translate-y-4 sm:translate-y-8">
-          <img src="./assets/hero_car.png" alt="" class="hero-car-slide is-active hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_45px_rgba(139,92,246,0.34)]" />
-          <img src="./assets/hero_car_2.png" alt="" class="hero-car-slide hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_45px_rgba(139,92,246,0.34)]" />
-          <img src="./assets/hero_car_3.png" alt="" class="hero-car-slide hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_45px_rgba(139,92,246,0.34)]" />
+
+      <!-- Auto flanco izquierdo -->
+      <div id="hero-car-left" class="hero-car-flank absolute left-[-8%] sm:left-[-3%] lg:left-[1%] bottom-2 sm:bottom-4 z-[1] w-[48%] sm:w-[37%] lg:w-[33%] max-w-[430px] aspect-[16/9] opacity-60 sm:opacity-70">
+        <div class="relative w-full h-full animate-car-idle">
+          <img src="./assets/hero_car.png" alt="" class="hero-car-slide-left is-active hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_40px_rgba(139,92,246,0.34)]" />
+          <img src="./assets/hero_car_2.png" alt="" class="hero-car-slide-left hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_40px_rgba(139,92,246,0.34)]" />
+          <img src="./assets/hero_car_3.png" alt="" class="hero-car-slide-left hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_40px_rgba(139,92,246,0.34)]" />
         </div>
       </div>
-      <div class="absolute inset-0 bg-gradient-to-b from-slatex-950/55 via-transparent to-slatex-900/80"></div>
+
+      <!-- Auto flanco derecho (invertido hacia el centro, desfasado para mostrar distinto auto) -->
+      <div id="hero-car-right" class="hero-car-flank absolute right-[-8%] sm:right-[-3%] lg:right-[1%] bottom-2 sm:bottom-4 z-[1] w-[48%] sm:w-[37%] lg:w-[33%] max-w-[430px] aspect-[16/9] opacity-60 sm:opacity-70">
+        <div class="relative w-full h-full hero-car-mirror animate-car-idle" style="animation-delay: -5s;">
+          <img src="./assets/hero_car_2.png" alt="" class="hero-car-slide-right is-active hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_40px_rgba(139,92,246,0.34)]" />
+          <img src="./assets/hero_car_3.png" alt="" class="hero-car-slide-right hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_40px_rgba(139,92,246,0.34)]" />
+          <img src="./assets/hero_car.png" alt="" class="hero-car-slide-right hero-car-mask w-full h-full object-contain drop-shadow-[0_18px_40px_rgba(139,92,246,0.34)]" />
+        </div>
+      </div>
+
+      <div class="absolute inset-0 bg-gradient-to-b from-slatex-950/50 via-transparent to-slatex-900/78"></div>
     </div>
 
     <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-28 sm:pb-16 text-center">
@@ -3243,37 +3270,63 @@
     const mainHeader = document.getElementById('main-header');
 
     const heroSectionEl = document.querySelector('#client-view > section');
-    const heroCarStage = document.getElementById('hero-car-stage');
-    const heroCarSlides = Array.from(document.querySelectorAll('.hero-car-slide'));
-    let activeCarSlideIdx = 0;
-    if (heroCarSlides.length > 1) {
+    const heroCarLeft = document.getElementById('hero-car-left');
+    const heroCarRight = document.getElementById('hero-car-right');
+    const heroCarLeftSlides = Array.from(document.querySelectorAll('.hero-car-slide-left'));
+    const heroCarRightSlides = Array.from(document.querySelectorAll('.hero-car-slide-right'));
+    let activeLeftCarIdx = 0;
+    let activeRightCarIdx = 0;
+
+    function cycleCarSlides(slides, currentIdx) {
+      if (slides.length <= 1) return currentIdx;
+      const nextIdx = (currentIdx + 1) % slides.length;
+      slides[currentIdx].classList.remove('is-active');
+      slides[currentIdx].classList.add('is-leaving');
+      slides[nextIdx].classList.remove('is-leaving');
+      slides[nextIdx].classList.add('is-active');
+      setTimeout(() => {
+        slides[currentIdx].classList.remove('is-leaving');
+      }, 1250);
+      return nextIdx;
+    }
+
+    if (heroCarLeftSlides.length > 1) {
       setInterval(() => {
-        const prevIdx = activeCarSlideIdx;
-        activeCarSlideIdx = (activeCarSlideIdx + 1) % heroCarSlides.length;
-        heroCarSlides[prevIdx].classList.remove('is-active');
-        heroCarSlides[prevIdx].classList.add('is-leaving');
-        heroCarSlides[activeCarSlideIdx].classList.remove('is-leaving');
-        heroCarSlides[activeCarSlideIdx].classList.add('is-active');
-        setTimeout(() => {
-          heroCarSlides[prevIdx].classList.remove('is-leaving');
-        }, 1250);
-      }, 5200);
+        activeLeftCarIdx = cycleCarSlides(heroCarLeftSlides, activeLeftCarIdx);
+      }, 5400);
+    }
+    if (heroCarRightSlides.length > 1) {
+      setTimeout(() => {
+        activeRightCarIdx = cycleCarSlides(heroCarRightSlides, activeRightCarIdx);
+        setInterval(() => {
+          activeRightCarIdx = cycleCarSlides(heroCarRightSlides, activeRightCarIdx);
+        }, 5400);
+      }, 2700);
     }
 
     let pointerOffsetX = 0;
     let pointerOffsetY = 0;
 
     function updateHeroCarTransform() {
-      if (!heroCarStage) return;
       const p = Math.min(Math.max(window.scrollY / 420, 0), 1);
-      const tx = (p * -12) + pointerOffsetX;
-      const ty = 16 + (p * 26) + pointerOffsetY;
-      const sc = 1 + (p * 0.06);
-      const blurPx = p * 12;
-      const fadeOpacity = Math.max(0.06, 0.62 * (1 - p * 0.9));
-      heroCarStage.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
-      heroCarStage.style.opacity = String(fadeOpacity.toFixed(2));
-      heroCarStage.style.filter = `blur(${blurPx.toFixed(1)}px)`;
+      const baseOpacity = window.innerWidth < 640 ? 0.58 : 0.7;
+      const fadeOpacity = Math.max(0.06, baseOpacity * (1 - p * 0.9));
+      const blurPx = p * 10;
+      const sc = 1 + (p * 0.05);
+      const ty = (p * 24) + pointerOffsetY;
+
+      if (heroCarLeft) {
+        const txL = (p * -18) + pointerOffsetX;
+        heroCarLeft.style.transform = `translate3d(${txL.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
+        heroCarLeft.style.opacity = String(fadeOpacity.toFixed(2));
+        heroCarLeft.style.filter = `blur(${blurPx.toFixed(1)}px)`;
+      }
+      if (heroCarRight) {
+        const txR = (p * 18) - pointerOffsetX;
+        heroCarRight.style.transform = `translate3d(${txR.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
+        heroCarRight.style.opacity = String(fadeOpacity.toFixed(2));
+        heroCarRight.style.filter = `blur(${blurPx.toFixed(1)}px)`;
+      }
     }
 
     if (heroSectionEl) {
