@@ -353,6 +353,98 @@
         radial-gradient(ellipse 82% 76% at 50% 48%, rgba(255, 255, 255, 0) 46%, rgba(71, 85, 105, 0.14) 80%, rgba(51, 65, 85, 0.22) 100%),
         linear-gradient(180deg, rgba(100, 116, 139, 0.06) 0%, rgba(255, 255, 255, 0) 45%, rgba(51, 65, 85, 0.16) 100%);
     }
+
+    /* KEM / Select2-style Searchable Dropdown Combobox */
+    .ss-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+      cursor: pointer;
+      text-align: left;
+      user-select: none;
+    }
+    .ss-trigger:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+    }
+    .ss-trigger .ss-label {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #ss-portal {
+      position: fixed;
+      z-index: 9999;
+      background: #ffffff;
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      border-radius: 0.9rem;
+      box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(139, 92, 246, 0.12);
+      overflow: hidden;
+      display: none;
+    }
+    #ss-portal.is-open {
+      display: block;
+    }
+    #ss-portal .ss-search-wrap {
+      padding: 0.45rem;
+      border-bottom: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+    #ss-portal .ss-search-input {
+      width: 100%;
+      height: 2.1rem;
+      padding: 0 0.65rem;
+      font-size: 0.8125rem;
+      color: #0f172a;
+      background: #ffffff;
+      border: 1.5px solid #8b5cf6;
+      border-radius: 0.55rem;
+      outline: none;
+    }
+    #ss-portal .ss-search-input:focus {
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
+    }
+    #ss-portal .ss-options {
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 0.25rem 0;
+    }
+    #ss-portal .ss-option {
+      width: 100%;
+      text-align: left;
+      padding: 0.48rem 0.85rem;
+      font-size: 0.8125rem;
+      color: #1e293b;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      display: block;
+    }
+    #ss-portal .ss-option.is-active,
+    #ss-portal .ss-option:hover {
+      background: #7c3aed;
+      color: #ffffff;
+    }
+    #ss-portal .ss-option.is-selected {
+      font-weight: 700;
+      background: #ede9fe;
+      color: #5b21b6;
+    }
+    #ss-portal .ss-option.is-selected.is-active,
+    #ss-portal .ss-option.is-selected:hover {
+      background: #7c3aed;
+      color: #ffffff;
+    }
+    #ss-portal .ss-empty {
+      padding: 0.7rem 0.85rem;
+      font-size: 0.78rem;
+      color: #64748b;
+      text-align: center;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col text-slatex-800 antialiased overflow-x-hidden">
@@ -1643,7 +1735,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <label class="text-xs font-bold text-slatex-700">Compatibilidad por vehículo (opcional)</label>
-              <p class="text-[11px] text-slatex-400">Agrega todos los autos compatibles para "Búsqueda por auto"</p>
+              <p class="text-[11px] text-slatex-400">Selecciona de la base de datos externa de autos en México (la misma del filtro de la tienda). Si falta alguno, agrégalo en Listas y Apariencia.</p>
             </div>
             <button id="btn-add-vehicle-row" type="button" class="h-8 px-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors shadow-sm">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -2784,12 +2876,203 @@
       document.getElementById('catalog-grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
+    // --- KEM / Select2-style Searchable Dropdown Combobox (Zero Dependencies) ---
+    (function initSearchableSelectPortal() {
+      const portal = document.createElement('div');
+      portal.id = 'ss-portal';
+      portal.innerHTML = `
+        <div class="ss-search-wrap">
+          <input type="text" class="ss-search-input" placeholder="Escribir para buscar..." autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="ss-options" role="listbox"></div>
+      `;
+      document.body.appendChild(portal);
+
+      const searchInput = portal.querySelector('.ss-search-input');
+      const optionsBox = portal.querySelector('.ss-options');
+
+      let activeSelect = null;
+      let activeTrigger = null;
+      let activeIdx = 0;
+      let filteredItems = [];
+
+      function normalizeStr(s) {
+        return String(s || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[̀-ͯ]/g, '');
+      }
+
+      function positionPortal() {
+        if (!activeTrigger || !portal.classList.contains('is-open')) return;
+        const rect = activeTrigger.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom - 12;
+        const width = Math.max(rect.width, 190);
+        let left = rect.left;
+        if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - width - 8);
+        portal.style.width = `${width}px`;
+        portal.style.left = `${left}px`;
+        if (spaceBelow < 180 && rect.top > 220) {
+          portal.style.top = 'auto';
+          portal.style.bottom = `${window.innerHeight - rect.top + 6}px`;
+        } else {
+          portal.style.bottom = 'auto';
+          portal.style.top = `${rect.bottom + 6}px`;
+        }
+      }
+
+      function renderOptions(query) {
+        if (!activeSelect) return;
+        const q = normalizeStr(query).trim();
+        const opts = Array.from(activeSelect.options).map((o) => ({ value: o.value, text: o.text }));
+        filteredItems = q
+          ? opts.filter((o) => o.value !== '' && normalizeStr(o.text).includes(q))
+          : opts;
+        if (activeIdx >= filteredItems.length) activeIdx = 0;
+        if (!filteredItems.length) {
+          optionsBox.innerHTML = '<div class="ss-empty">Sin coincidencias</div>';
+          return;
+        }
+        optionsBox.innerHTML = filteredItems.map((o, idx) => {
+          const isSel = o.value === activeSelect.value;
+          const isAct = idx === activeIdx;
+          return `<button type="button" class="ss-option${isSel ? ' is-selected' : ''}${isAct ? ' is-active' : ''}" data-ss-idx="${idx}">${esc(o.text)}</button>`;
+        }).join('');
+        const actEl = optionsBox.querySelector('.ss-option.is-active');
+        if (actEl) actEl.scrollIntoView({ block: 'nearest' });
+      }
+
+      function selectItem(item) {
+        if (!activeSelect || !item) return;
+        const prev = activeSelect.value;
+        activeSelect.value = item.value;
+        syncSearchableSelect(activeSelect);
+        closePortal();
+        if (prev !== item.value) {
+          activeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+
+      function openPortal(sel, trigger) {
+        if (!sel || sel.disabled) return;
+        if (activeSelect === sel && portal.classList.contains('is-open')) {
+          closePortal();
+          return;
+        }
+        activeSelect = sel;
+        activeTrigger = trigger;
+        activeIdx = 0;
+        searchInput.value = '';
+        portal.classList.add('is-open');
+        positionPortal();
+        renderOptions('');
+        setTimeout(() => { searchInput.focus(); }, 10);
+      }
+
+      function closePortal() {
+        portal.classList.remove('is-open');
+        activeSelect = null;
+        activeTrigger = null;
+      }
+
+      window.__ssClosePortal = closePortal;
+      window.__ssIsOpen = () => portal.classList.contains('is-open');
+
+      searchInput.addEventListener('input', () => {
+        activeIdx = 0;
+        renderOptions(searchInput.value);
+      });
+
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (filteredItems.length) {
+            activeIdx = (activeIdx + 1) % filteredItems.length;
+            renderOptions(searchInput.value);
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (filteredItems.length) {
+            activeIdx = (activeIdx - 1 + filteredItems.length) % filteredItems.length;
+            renderOptions(searchInput.value);
+          }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (filteredItems[activeIdx]) selectItem(filteredItems[activeIdx]);
+        }
+      });
+
+      optionsBox.addEventListener('click', (e) => {
+        const btn = e.target.closest('.ss-option');
+        if (!btn) return;
+        const idx = Number(btn.getAttribute('data-ss-idx'));
+        if (filteredItems[idx]) selectItem(filteredItems[idx]);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!portal.classList.contains('is-open')) return;
+        if (portal.contains(e.target)) return;
+        if (activeTrigger && activeTrigger.contains(e.target)) return;
+        closePortal();
+      });
+
+      window.addEventListener('resize', positionPortal, { passive: true });
+      window.addEventListener('scroll', positionPortal, { passive: true, capture: true });
+
+      window.syncSearchableSelect = function(sel) {
+        if (!sel || !sel._ssTrigger) return;
+        const trigger = sel._ssTrigger;
+        const labelEl = trigger.querySelector('.ss-label');
+        const chosen = sel.options[sel.selectedIndex] || sel.options[0];
+        if (labelEl) labelEl.textContent = chosen ? chosen.text : '';
+        trigger.disabled = !!sel.disabled;
+      };
+
+      window.enhanceSearchableSelect = function(sel, theme = 'light') {
+        if (!sel || sel._ssEnhanced) {
+          if (sel) window.syncSearchableSelect(sel);
+          return;
+        }
+        sel._ssEnhanced = true;
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        if (theme === 'dark') {
+          trigger.className = 'ss-trigger w-full h-10 text-xs sm:text-sm font-medium bg-slatex-950/70 text-white border border-white/15 rounded-2xl pl-4 pr-3 focus:outline-none focus:border-brand-400 transition-colors';
+          trigger.innerHTML = `<span class="ss-label"></span><svg class="w-4 h-4 text-slatex-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
+        } else {
+          trigger.className = 'ss-trigger w-full min-w-0 h-9 px-2 rounded-xl border border-slatex-200 bg-white text-xs text-slatex-800 focus:outline-none focus:border-brand-500 disabled:bg-slatex-100 disabled:text-slatex-400 transition-colors';
+          trigger.innerHTML = `<span class="ss-label"></span><svg class="w-3.5 h-3.5 text-slatex-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
+        }
+        sel._ssTrigger = trigger;
+        sel.style.display = 'none';
+        // Hide sibling static chevron icon if present (storefront)
+        if (sel.nextElementSibling && sel.nextElementSibling.getAttribute('data-lucide') === 'chevron-down') {
+          sel.nextElementSibling.style.display = 'none';
+        }
+        sel.parentNode.insertBefore(trigger, sel.nextSibling);
+        trigger.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openPortal(sel, trigger);
+        });
+        window.syncSearchableSelect(sel);
+
+        const obs = new MutationObserver(() => window.syncSearchableSelect(sel));
+        obs.observe(sel, { childList: true, attributes: true, attributeFilter: ['disabled'] });
+      };
+    })();
+
     // --- Cascading Vehicle Selector (Marca -> Modelo -> Año -> Motor) ---
     const vehMakeEl = document.getElementById('veh-make');
     const vehModelEl = document.getElementById('veh-model');
     const vehYearEl = document.getElementById('veh-year');
     const vehEngineEl = document.getElementById('veh-engine');
     const clearVehBtn = document.getElementById('btn-clear-vehicle');
+    if (window.enhanceSearchableSelect) {
+      [vehMakeEl, vehModelEl, vehYearEl, vehEngineEl].forEach((el) => {
+        if (el) window.enhanceSearchableSelect(el, 'dark');
+      });
+    }
 
     let customVehicles = [];
     try {
@@ -2826,6 +3109,7 @@
       const makes = [...new Set(getAllVehicleEntries().map((v) => v.make))].sort((a, b) => a.localeCompare(b, 'es'));
       vehMakeEl.innerHTML = '<option value="">1. Marca</option>' + makes.map((m) => `<option value="${m}">${m}</option>`).join('');
       if (prev && makes.includes(prev)) vehMakeEl.value = prev;
+      if (window.syncSearchableSelect) { syncSearchableSelect(vehMakeEl); syncSearchableSelect(vehModelEl); syncSearchableSelect(vehYearEl); syncSearchableSelect(vehEngineEl); }
     }
 
     function populateModels(make) {
@@ -2837,6 +3121,7 @@
       const models = [...new Set(getAllVehicleEntries().filter((v) => v.make === make).map((v) => v.model))].sort((a, b) => a.localeCompare(b, 'es'));
       vehModelEl.innerHTML = '<option value="">2. Modelo</option>' + models.map((m) => `<option value="${m}">${m}</option>`).join('');
       vehModelEl.disabled = false;
+      if (window.syncSearchableSelect) { syncSearchableSelect(vehMakeEl); syncSearchableSelect(vehModelEl); syncSearchableSelect(vehYearEl); syncSearchableSelect(vehEngineEl); }
     }
 
     function populateYears(make, model) {
@@ -2852,6 +3137,7 @@
       )].sort((a, b) => b - a);
       vehYearEl.innerHTML = '<option value="">3. Año</option>' + years.map((y) => `<option value="${y}">${y}</option>`).join('');
       vehYearEl.disabled = false;
+      if (window.syncSearchableSelect) { syncSearchableSelect(vehMakeEl); syncSearchableSelect(vehModelEl); syncSearchableSelect(vehYearEl); syncSearchableSelect(vehEngineEl); }
     }
 
     function populateEngines(make, model, year) {
@@ -3227,6 +3513,11 @@
     // Global Escape closes the topmost open modal/drawer
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
+      if (window.__ssClosePortal && window.__ssIsOpen && window.__ssIsOpen()) {
+        e.preventDefault();
+        window.__ssClosePortal();
+        return;
+      }
       const isVisible = (id) => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -4079,19 +4370,102 @@
       reader.readAsDataURL(file);
     });
 
+    function getVehicleMakesList() {
+      return [...new Set(getAllVehicleEntries().map((v) => v.make).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+    }
+
+    function getVehicleModelsList(make) {
+      if (!make) return [];
+      return [...new Set(getAllVehicleEntries().filter((v) => v.make === make).map((v) => v.model).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+    }
+
+    function getVehicleYearsList(make, model) {
+      if (!make || !model) return [];
+      return [...new Set(
+        getAllVehicleEntries()
+          .filter((v) => v.make === make && v.model === model)
+          .flatMap((v) => Array.isArray(v.years) ? v.years : [])
+          .filter((y) => Number.isFinite(Number(y)))
+          .map((y) => Number(y))
+      )].sort((a, b) => b - a);
+    }
+
+    function getVehicleEnginesList(make, model) {
+      if (!make || !model) return [];
+      return [...new Set(
+        getAllVehicleEntries()
+          .filter((v) => v.make === make && v.model === model)
+          .flatMap((v) => Array.isArray(v.engines) ? v.engines : [])
+          .filter(Boolean)
+      )];
+    }
+
+    function buildOptionsHTML(items, selected, placeholder) {
+      const list = [...items];
+      if (selected && !list.includes(selected)) list.unshift(selected);
+      return `<option value="">${esc(placeholder)}</option>` +
+        list.map((it) => `<option value="${esc(it)}"${String(it) === String(selected) ? ' selected' : ''}>${esc(it)}</option>`).join('');
+    }
+
+    function populateVehicleRowModels(row, selectedModel = '', selectedYearFrom = '', selectedYearTo = '', selectedEngine = '') {
+      const make = row.querySelector('.veh-row-make').value;
+      const modelSel = row.querySelector('.veh-row-model');
+      const models = getVehicleModelsList(make);
+      modelSel.innerHTML = buildOptionsHTML(models, selectedModel, make ? 'Modelo...' : 'Elige marca');
+      modelSel.disabled = !make;
+      if (selectedModel) modelSel.value = selectedModel;
+      populateVehicleRowYearsAndEngines(row, selectedYearFrom, selectedYearTo, selectedEngine);
+    }
+
+    function populateVehicleRowYearsAndEngines(row, selectedYearFrom = '', selectedYearTo = '', selectedEngine = '') {
+      const make = row.querySelector('.veh-row-make').value;
+      const model = row.querySelector('.veh-row-model').value;
+      const yFromSel = row.querySelector('.veh-row-year-from');
+      const yToSel = row.querySelector('.veh-row-year-to');
+      const engSel = row.querySelector('.veh-row-engine');
+
+      const years = getVehicleYearsList(make, model);
+      const engines = getVehicleEnginesList(make, model);
+
+      yFromSel.innerHTML = buildOptionsHTML(years.map(String), selectedYearFrom ? String(selectedYearFrom) : '', 'Desde');
+      yToSel.innerHTML = buildOptionsHTML(years.map(String), selectedYearTo ? String(selectedYearTo) : '', 'Hasta');
+      yFromSel.disabled = !model;
+      yToSel.disabled = !model;
+
+      engSel.innerHTML = buildOptionsHTML(engines, selectedEngine, 'Motor (todos)');
+      engSel.disabled = !model;
+    }
+
     function createVehicleRowHTML(v = null) {
       const make = v ? (v.make || '') : '';
       const model = v ? (v.model || '') : '';
-      const years = v && Array.isArray(v.years) && v.years.length
-        ? (v.years.length > 1 ? `${v.years[0]}-${v.years[v.years.length - 1]}` : String(v.years[0]))
-        : '';
-      const engine = v && Array.isArray(v.engines) && v.engines.length ? v.engines[0] : '';
+      const yArr = v && Array.isArray(v.years) && v.years.length ? [...v.years].sort((a, b) => a - b) : [];
+      const yFrom = yArr.length ? String(yArr[0]) : '';
+      const yTo = yArr.length > 1 ? String(yArr[yArr.length - 1]) : (yArr.length === 1 ? String(yArr[0]) : '');
+      const engine = v && Array.isArray(v.engines) && v.engines.length ? (v.engines[0] === 'Estándar' ? '' : v.engines[0]) : '';
+
+      const makes = getVehicleMakesList();
+      const models = getVehicleModelsList(make);
+      const years = getVehicleYearsList(make, model).map(String);
+      const engines = getVehicleEnginesList(make, model);
+
       return `
-        <div class="veh-row grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 items-center w-full min-w-0">
-          <input type="text" value="${make}" placeholder="Marca (ej. VW)" class="veh-row-make w-full min-w-0 h-9 px-2.5 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
-          <input type="text" value="${model}" placeholder="Modelo (ej. Lupo)" class="veh-row-model w-full min-w-0 h-9 px-2.5 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
-          <input type="text" value="${years}" placeholder="Años (ej. 2005-2009)" class="veh-row-years w-full min-w-0 h-9 px-2.5 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
-          <input type="text" value="${engine}" placeholder="Motor (ej. 1.6L)" class="veh-row-engine w-full min-w-0 h-9 px-2.5 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500" />
+        <div class="veh-row grid grid-cols-2 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1.15fr)_minmax(0,0.75fr)_minmax(0,0.75fr)_minmax(0,1fr)_auto] gap-2 items-center w-full min-w-0">
+          <select class="veh-row-make w-full min-w-0 h-9 px-2 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500 cursor-pointer">
+            ${buildOptionsHTML(makes, make, 'Marca...')}
+          </select>
+          <select class="veh-row-model w-full min-w-0 h-9 px-2 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500 disabled:bg-slatex-100 disabled:text-slatex-400 cursor-pointer" ${make ? '' : 'disabled'}>
+            ${buildOptionsHTML(models, model, make ? 'Modelo...' : 'Elige marca')}
+          </select>
+          <select class="veh-row-year-from w-full min-w-0 h-9 px-1.5 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500 disabled:bg-slatex-100 disabled:text-slatex-400 cursor-pointer" ${model ? '' : 'disabled'} title="Año inicial">
+            ${buildOptionsHTML(years, yFrom, 'Desde')}
+          </select>
+          <select class="veh-row-year-to w-full min-w-0 h-9 px-1.5 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500 disabled:bg-slatex-100 disabled:text-slatex-400 cursor-pointer" ${model ? '' : 'disabled'} title="Año final">
+            ${buildOptionsHTML(years, yTo, 'Hasta')}
+          </select>
+          <select class="veh-row-engine w-full min-w-0 h-9 px-2 rounded-xl border border-slatex-200 bg-white text-xs focus:outline-none focus:border-brand-500 disabled:bg-slatex-100 disabled:text-slatex-400 cursor-pointer" ${model ? '' : 'disabled'}>
+            ${buildOptionsHTML(engines, engine, 'Motor (todos)')}
+          </select>
           <button type="button" class="btn-remove-veh-row h-9 w-9 shrink-0 rounded-xl border border-slatex-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-slatex-400 hover:text-rose-600 flex items-center justify-center transition-colors col-span-2 sm:col-span-1 justify-self-end" title="Quitar vehículo">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
           </button>
@@ -4099,17 +4473,35 @@
       `;
     }
 
+    function enhanceVehicleRowSelects(row) {
+      if (!window.enhanceSearchableSelect || !row) return;
+      row.querySelectorAll('select').forEach((sel) => window.enhanceSearchableSelect(sel, 'light'));
+    }
+
     function renderVehicleRows(vehicles = []) {
       const container = document.getElementById('form-vehicles-list');
       const list = Array.isArray(vehicles) && vehicles.length ? vehicles : [null];
       container.innerHTML = list.map((v) => createVehicleRowHTML(v)).join('');
+      container.querySelectorAll('.veh-row').forEach(enhanceVehicleRowSelects);
       lucide.createIcons();
     }
 
     document.getElementById('btn-add-vehicle-row').addEventListener('click', () => {
       const container = document.getElementById('form-vehicles-list');
       container.insertAdjacentHTML('beforeend', createVehicleRowHTML(null));
+      const newRow = container.lastElementChild;
+      if (newRow) enhanceVehicleRowSelects(newRow);
       lucide.createIcons();
+    });
+
+    document.getElementById('form-vehicles-list').addEventListener('change', (e) => {
+      const row = e.target.closest('.veh-row');
+      if (!row) return;
+      if (e.target.classList.contains('veh-row-make')) {
+        populateVehicleRowModels(row);
+      } else if (e.target.classList.contains('veh-row-model')) {
+        populateVehicleRowYearsAndEngines(row);
+      }
     });
 
     document.getElementById('form-vehicles-list').addEventListener('click', (e) => {
@@ -4121,7 +4513,8 @@
       if (rows.length > 1) {
         row.remove();
       } else {
-        row.querySelectorAll('input').forEach((inp) => { inp.value = ''; });
+        row.querySelector('.veh-row-make').value = '';
+        populateVehicleRowModels(row);
       }
     });
 
@@ -4185,7 +4578,17 @@
       document.querySelectorAll('#form-vehicles-list .veh-row').forEach((row) => {
         const vMake = row.querySelector('.veh-row-make').value.trim();
         const vModel = row.querySelector('.veh-row-model').value.trim();
-        const vYearsRaw = row.querySelector('.veh-row-years').value.trim();
+        const yFromEl = row.querySelector('.veh-row-year-from');
+        const yToEl = row.querySelector('.veh-row-year-to');
+        const yFrom = yFromEl ? yFromEl.value.trim() : '';
+        const yTo = yToEl ? yToEl.value.trim() : '';
+        let vYearsRaw = '';
+        if (yFrom && yTo) {
+          const n1 = Number(yFrom), n2 = Number(yTo);
+          vYearsRaw = n1 === n2 ? String(n1) : `${Math.min(n1, n2)}-${Math.max(n1, n2)}`;
+        } else {
+          vYearsRaw = yFrom || yTo || '';
+        }
         const vEngine = row.querySelector('.veh-row-engine').value.trim();
         if (vMake && vModel) {
           vehicles.push({ make: vMake, model: vModel, years: parseYearRange(vYearsRaw), engines: [vEngine || 'Estándar'] });
