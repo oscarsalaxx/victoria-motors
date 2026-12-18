@@ -2944,12 +2944,13 @@
 
       function selectItem(item) {
         if (!activeSelect || !item) return;
-        const prev = activeSelect.value;
-        activeSelect.value = item.value;
-        syncSearchableSelect(activeSelect);
+        const sel = activeSelect;
+        const prev = sel.value;
+        sel.value = item.value;
+        syncSearchableSelect(sel);
         closePortal();
         if (prev !== item.value) {
-          activeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
         }
       }
 
@@ -4434,6 +4435,12 @@
 
       engSel.innerHTML = buildOptionsHTML(engines, selectedEngine, 'Motor (todos)');
       engSel.disabled = !model;
+      if (window.syncSearchableSelect) {
+        syncSearchableSelect(row.querySelector('.veh-row-model'));
+        syncSearchableSelect(yFromSel);
+        syncSearchableSelect(yToSel);
+        syncSearchableSelect(engSel);
+      }
     }
 
     function createVehicleRowHTML(v = null) {
