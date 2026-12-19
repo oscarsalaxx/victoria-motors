@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480" role="img" aria-label="Victoria Motors — Sin imagen próximamente">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="55%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f3e8ff"/>
+    </linearGradient>
+    <linearGradient id="emblem" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#bg)"/>
+  <g fill="none" stroke="url(#emblem)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Escudo minimalista Victoria Motors en líneas -->
+    <path d="M320 82 L416 116 L402 228 C394 274 362 308 320 326 C278 308 246 274 238 228 L224 116 Z" stroke-width="5" opacity="0.9"/>
+    <path d="M320 100 L398 128 L386 224 C379 262 352 290 320 306 C288 290 261 262 254 224 L242 128 Z" stroke-width="2" stroke-dasharray="6 6" opacity="0.5"/>
+    <!-- Monograma VM estilizado -->
+    <path d="M270 162 L302 246 L334 162" stroke-width="9"/>
+    <path d="M318 246 L338 176 L358 222 L378 176" stroke-width="6.5" opacity="0.85"/>
+    <!-- Línea horizontal y destello superior -->
+    <line x1="258" y1="266" x2="382" y2="266" stroke-width="2.5" opacity="0.35"/>
+    <path d="M320 118 L324 128 L334 132 L324 136 L320 146 L316 136 L306 132 L316 128 Z" stroke-width="2" fill="#a855f7" fill-opacity="0.18"/>
+  </g>
+  <text x="320" y="366" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" letter-spacing="4" fill="#4c1d95" opacity="0.82">VICTORIA MOTORS</text>
+  <text x="320" y="398" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" letter-spacing="3" fill="#64748b">SIN IMAGEN · PRÓXIMAMENTE</text>
+</svg>
