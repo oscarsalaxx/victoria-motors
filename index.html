@@ -445,6 +445,54 @@
       color: #64748b;
       text-align: center;
     }
+
+    /* Minimalist Car Preloader (Tienda & Admin) */
+    .vm-car-loader {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .vm-car-loader--compact {
+      gap: 0.45rem;
+    }
+    .vm-car-body {
+      animation: vmCarBounce 0.55s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+    .vm-wheel {
+      animation: vmWheelSpin 0.65s linear infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .vm-road-line {
+      animation: vmRoadScroll 0.85s linear infinite;
+    }
+    .vm-speed-line {
+      animation: vmSpeedFade 0.9s ease-in-out infinite;
+    }
+    .vm-speed-line--2 {
+      animation-delay: 0.3s;
+    }
+    @keyframes vmCarBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-1.6px); }
+    }
+    @keyframes vmWheelSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes vmRoadScroll {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: -28; }
+    }
+    @keyframes vmSpeedFade {
+      0%, 100% { opacity: 0.15; transform: translateX(0); }
+      50% { opacity: 0.65; transform: translateX(-3px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .vm-car-body, .vm-wheel, .vm-road-line, .vm-speed-line { animation: none; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col text-slatex-800 antialiased overflow-x-hidden">
@@ -2288,6 +2336,41 @@
       });
     }
 
+    function getCarLoaderHTML(label, compact = false) {
+      const w = compact ? 76 : 112;
+      const h = compact ? 38 : 56;
+      const textCls = compact ? 'text-xs font-medium text-slatex-500' : 'text-xs sm:text-sm font-medium text-slatex-500';
+      return `
+        <div class="vm-car-loader ${compact ? 'vm-car-loader--compact' : ''}" role="status" aria-live="polite">
+          <svg width="${w}" height="${h}" viewBox="0 0 120 60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <line class="vm-speed-line" x1="4" y1="22" x2="18" y2="22" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round"/>
+            <line class="vm-speed-line vm-speed-line--2" x1="8" y1="30" x2="21" y2="30" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round"/>
+            <g class="vm-car-body">
+              <path d="M24 38H20C18.3 38 17 36.7 17 35V31.5C17 29.8 18.2 28.4 19.9 28.1L29 26.5L39 17.5C40.7 16 42.9 15.2 45.2 15.2H71C73.6 15.2 76.1 16.2 77.9 18L86.5 26.2L99.5 28.5C101.5 28.9 103 30.6 103 32.7V35C103 36.7 101.7 38 100 38H96" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M47 38H73" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M35.5 26.5L43 19.7C43.7 19.1 44.6 18.7 45.6 18.7H58.5V26.5H35.5Z" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M62.5 18.7H70.3C71.6 18.7 72.8 19.2 73.7 20.1L80.3 26.5H62.5V18.7Z" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M97.5 31.5H102" stroke="#8b5cf6" stroke-width="2.2" stroke-linecap="round"/>
+            </g>
+            <g class="vm-wheel">
+              <circle cx="35.5" cy="39" r="8.2" fill="#ffffff" stroke="#4c1d95" stroke-width="2.4"/>
+              <circle cx="35.5" cy="39" r="2.2" fill="#6d28d9"/>
+              <line x1="35.5" y1="31.5" x2="35.5" y2="46.5" stroke="#8b5cf6" stroke-width="1.4" stroke-linecap="round"/>
+              <line x1="28" y1="39" x2="43" y2="39" stroke="#8b5cf6" stroke-width="1.4" stroke-linecap="round"/>
+            </g>
+            <g class="vm-wheel">
+              <circle cx="84.5" cy="39" r="8.2" fill="#ffffff" stroke="#4c1d95" stroke-width="2.4"/>
+              <circle cx="84.5" cy="39" r="2.2" fill="#6d28d9"/>
+              <line x1="84.5" y1="31.5" x2="84.5" y2="46.5" stroke="#8b5cf6" stroke-width="1.4" stroke-linecap="round"/>
+              <line x1="77" y1="39" x2="92" y2="39" stroke="#8b5cf6" stroke-width="1.4" stroke-linecap="round"/>
+            </g>
+            <line class="vm-road-line" x1="8" y1="51.5" x2="112" y2="51.5" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round" stroke-dasharray="10 8"/>
+          </svg>
+          <p class="${textCls}">${label}</p>
+        </div>
+      `;
+    }
+
     let isCatalogLoading = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
     let PARTS = isCatalogLoading ? [] : JSON.parse(JSON.stringify(DEFAULT_PARTS));
     // Clear legacy 7-item localStorage cache so reload never flashes stale parts
@@ -2658,9 +2741,8 @@
         empty.classList.add('hidden');
         if (pagEl) { pagEl.classList.add('hidden'); pagEl.innerHTML = ''; }
         grid.innerHTML = `
-          <div class="col-span-full flex flex-col items-center justify-center py-14 text-slatex-500 gap-3">
-            <div class="w-8 h-8 rounded-full border-2 border-brand-200 border-t-brand-600 animate-spin"></div>
-            <p class="text-xs sm:text-sm font-medium">Cargando catálogo completo de Victoria Motors...</p>
+          <div class="col-span-full flex flex-col items-center justify-center py-14">
+            ${getCarLoaderHTML('Cargando catálogo completo de Victoria Motors...', false)}
           </div>
         `;
         return;
@@ -4339,11 +4421,8 @@
         if (adminPagEl) { adminPagEl.classList.add('hidden'); adminPagEl.innerHTML = ''; }
         tbody.innerHTML = `
           <tr>
-            <td colspan="5" class="py-12 text-center text-xs sm:text-sm text-slatex-500">
-              <div class="inline-flex items-center gap-2.5">
-                <span class="w-5 h-5 rounded-full border-2 border-brand-200 border-t-brand-600 animate-spin"></span>
-                <span>Cargando inventario desde Supabase...</span>
-              </div>
+            <td colspan="5" class="py-12 text-center">
+              ${getCarLoaderHTML('Cargando inventario desde Supabase...', true)}
             </td>
           </tr>
         `;
