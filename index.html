@@ -2243,7 +2243,7 @@
       }
     ];
 
-    const DEFAULT_PLACEHOLDER_IMG = './assets/part_placeholder.svg';
+    const DEFAULT_PLACEHOLDER_IMG = './assets/part_placeholder.jpg';
 
     const PRESET_IMAGES = [
       { label: 'Sin imagen', src: DEFAULT_PLACEHOLDER_IMG },
@@ -2942,6 +2942,10 @@
       renderFeatured();
       renderCatalog();
       renderCart();
+      const admView = document.getElementById('admin-view');
+      if (admView && !admView.classList.contains('hidden') && typeof renderAdmin === 'function') {
+        renderAdmin();
+      }
       lucide.createIcons();
     }
 
@@ -5408,11 +5412,64 @@
       syncAll();
     }
 
+    async function fetchAllSupabaseRows(tableName, orderCol = null, ascending = true) {
+      if (!sbClient) return { data: [], error: null };
+      const PAGE = 1000;
+      // Check total row count first so we can fetch pages in parallel batches
+      let total = 0;
+      try {
+        const cntRes = await sbClient.from(tableName).select('*', { count: 'exact', head: true });
+        if (typeof cntRes.count === 'number') total = cntRes.count;
+      } catch (_) {}
+
+      const fetchRange = async (from, to) => {
+        let q = sbClient.from(tableName).select('*');
+        if (orderCol) q = q.order(orderCol, { ascending });
+        return q.range(from, to);
+      };
+
+      if (total > 0 && total <= PAGE) {
+        const r = await fetchRange(0, PAGE - 1);
+        return { data: r.data || [], error: r.error || null };
+      }
+      if (total > PAGE) {
+        const ranges = [];
+        for (let from = 0; from < total; from += PAGE) {
+          ranges.push([from, Math.min(from + PAGE - 1, total - 1)]);
+        }
+        const all = [];
+        const CHUNK = 4;
+        for (let i = 0; i < ranges.length; i += CHUNK) {
+          const slice = ranges.slice(i, i + CHUNK);
+          const results = await Promise.all(slice.map(([f, t]) => fetchRange(f, t)));
+          for (const res of results) {
+            if (res.error) return { data: all, error: res.error };
+            if (Array.isArray(res.data)) all.push(...res.data);
+          }
+        }
+        return { data: all, error: null };
+      }
+      // Fallback loop when count is unavailable
+      const all = [];
+      let from = 0;
+      while (true) {
+        const res = await fetchRange(from, from + PAGE - 1);
+        if (res.error) return { data: all, error: res.error };
+        const batch = res.data || [];
+        all.push(...batch);
+        if (batch.length < PAGE) break;
+        from += PAGE;
+      }
+      return { data: all, error: null };
+    }
+
     async function loadPublicCatalogFromSupabase() {
       if (!sbClient) return;
       try {
-        const { data: pubParts, error } = await sbClient.from('public_parts').select('*').order('created_at', { ascending: false });
-        const { data: vehRows } = await sbClient.from('part_vehicles').select('*');
+        const [{ data: pubParts, error }, { data: vehRows }] = await Promise.all([
+          fetchAllSupabaseRows('public_parts', 'created_at', false),
+          fetchAllSupabaseRows('part_vehicles')
+        ]);
         if (!error && Array.isArray(pubParts) && pubParts.length > 0) {
           const vehByPart = {};
           (vehRows || []).forEach((v) => {
@@ -5712,10 +5769,10 @@
       if (!sbClient || !sbAdminUser) return;
       try {
         const [supRes, partsRes, vehRes, histRes] = await Promise.all([
-          sbClient.from('suppliers').select('*').order('name', { ascending: true }),
-          sbClient.from('parts').select('*').order('created_at', { ascending: false }),
-          sbClient.from('part_vehicles').select('*'),
-          sbClient.from('part_price_history').select('*').order('changed_at', { ascending: true })
+          fetchAllSupabaseRows('suppliers', 'name', true),
+          fetchAllSupabaseRows('parts', 'created_at', false),
+          fetchAllSupabaseRows('part_vehicles'),
+          fetchAllSupabaseRows('part_price_history', 'changed_at', true)
         ]);
         if (supRes.data) {
           customSuppliers = supRes.data.map((s) => ({
@@ -5765,6 +5822,7 @@
             compatibility: (vehByPart[r.id] || []).map(formatVehicleCompatibility).filter(Boolean)
           }));
           syncAll();
+          if (typeof renderAdmin === 'function') renderAdmin();
         }
       } catch (err) {
         showToast('Error cargando datos de Supabase: ' + (err.message || ''));
