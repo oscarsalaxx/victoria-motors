@@ -2713,7 +2713,7 @@
                 <p class="text-[11px] font-semibold text-brand-700 uppercase tracking-wider">${esc(p.brand)}</p>
                 <h4 class="text-sm font-bold text-slatex-900 leading-snug line-clamp-2 mt-0.5">${esc(p.name)}</h4>
                 <p class="mt-1.5 text-xs text-slatex-500 line-clamp-1">
-                  ${p.compatibility && p.compatibility.length ? `${esc(p.compatibility[0])}${p.compatibility.length > 1 ? ` +${p.compatibility.length - 1}` : ''}` : 'Aplicación universal / consultar'}
+                  ${p.compatibility && p.compatibility.length ? `${esc(p.compatibility[0])}${p.compatibility.length > 1 ? ` +${p.compatibility.length - 1}` : ''}` : 'Consultar compatibilidad'}
                 </p>
               </div>
             </div>
@@ -2857,7 +2857,7 @@
           <div class="p-3.5 rounded-2xl bg-slatex-100/80 border border-slatex-200/80 flex items-center justify-between">
             <div>
               <span class="block text-[10px] font-semibold uppercase tracking-wider text-slatex-500">Entrega</span>
-              <span class="mt-0.5 text-xs font-bold text-slatex-900 block">${p.location}</span>
+              <span class="mt-0.5 text-xs font-bold text-slatex-900 block">${esc(p.location || 'Envío a todo México / Tienda')}</span>
             </div>
             <i data-lucide="truck" class="w-4 h-4 text-brand-600 shrink-0"></i>
           </div>
@@ -2881,7 +2881,7 @@
           <div>
             <h4 class="text-[11px] font-bold uppercase tracking-wider text-slatex-400 mb-2">Compatibilidad</h4>
             <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs sm:text-sm text-slatex-700">
-              ${(p.compatibility && p.compatibility.length ? p.compatibility : ['Aplicación universal / consultar']).map((car) => `
+              ${(p.compatibility && p.compatibility.length ? p.compatibility : ['Consultar compatibilidad']).map((car) => `
                 <li class="flex items-center gap-2">
                   <i data-lucide="check" class="w-4 h-4 text-brand-600 shrink-0"></i>
                   <span>${esc(car)}</span>
@@ -4815,7 +4815,7 @@
           compatibility.push(`${vMake} ${vModel} ${vYearsRaw || ''} ${vEngine || ''}`.trim());
         }
       });
-      if (!compatibility.length) compatibility.push('Aplicación universal / consultar');
+      if (!compatibility.length) compatibility.push('Consultar compatibilidad');
       if (partNumber) {
         if (formExtraImages.length) EXTRA_IMAGES_MAP[partNumber] = [...formExtraImages];
         else delete EXTRA_IMAGES_MAP[partNumber];
@@ -5159,7 +5159,7 @@
       const { diff, pct } = calcMarginInfo(cost, sale);
       const compatTxt = (matched.compatibility && matched.compatibility.length)
         ? matched.compatibility.map((c) => esc(c)).join(' · ')
-        : 'Aplicación universal / consultar';
+        : 'Consultar compatibilidad';
       resEl.innerHTML = `
         <div class="rounded-2xl bg-white border border-slatex-200/80 p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 shadow-sm">
           <div class="relative w-24 h-20 rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 shrink-0 overflow-hidden">
