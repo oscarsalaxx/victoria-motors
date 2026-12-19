@@ -49,7 +49,7 @@
     let formPendingImageFile = null;
     async function loadExternalVehiclesCatalog() {
       try {
-        const res = await fetch(VEHICLES_JSON_URL, { cache: 'force-cache' });
+        const res = await fetch(VEHICLES_JSON_URL, { cache: 'no-cache' });
         if (res.ok) {
           const data = await res.json();
           if (data && data.makes) {
@@ -3240,13 +3240,18 @@
         vehYearEl.disabled = true;
         return;
       }
-      let years = [...new Set(
-        getAllVehicleEntries()
-          .filter((v) => v.make === make && v.model === model)
-          .flatMap((v) => Array.isArray(v.years) ? v.years : [])
-          .filter((y) => Number.isFinite(Number(y)))
-          .map((y) => Number(y))
-      )].sort((a, b) => b - a);
+      const extYears = EXTERNAL_VEHICLES && EXTERNAL_VEHICLES[make] && EXTERNAL_VEHICLES[make][model] && Array.isArray(EXTERNAL_VEHICLES[make][model].years)
+        ? EXTERNAL_VEHICLES[make][model].years.map(Number).filter(Number.isFinite)
+        : [];
+      let years = extYears.length
+        ? [...new Set(extYears)].sort((a, b) => b - a)
+        : [...new Set(
+            getAllVehicleEntries()
+              .filter((v) => v.make === make && v.model === model)
+              .flatMap((v) => Array.isArray(v.years) ? v.years : [])
+              .filter((y) => Number.isFinite(Number(y)))
+              .map((y) => Number(y))
+          )].sort((a, b) => b - a);
       if (!years.length) years = DEFAULT_FALLBACK_YEARS;
       vehYearEl.innerHTML = '<option value="">3. Año</option>' + years.map((y) => `<option value="${y}">${y}</option>`).join('');
       vehYearEl.disabled = false;
