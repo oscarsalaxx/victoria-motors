@@ -538,36 +538,36 @@
       background: linear-gradient(95deg, rgba(15, 10, 29, 0.94) 0%, rgba(28, 17, 56, 0.82) 38%, rgba(28, 17, 56, 0.25) 68%, rgba(15, 10, 29, 0.08) 100%);
     }
 
-    /* Slow auto-scroll marquee for Featured (> 4 items) */
-    .featured-marquee-wrap {
-      overflow: hidden;
+    /* Step-by-step Horizontal Carousel for Featured (desktop + mobile) */
+    .featured-carousel-outer {
       position: relative;
-      padding: 0.25rem 0 0.5rem;
-      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
-      mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
     }
-    .featured-marquee-track {
+    .featured-carousel-track {
       display: flex;
-      gap: 1.25rem;
-      width: max-content;
-      animation: vmFeaturedScroll 42s linear infinite;
+      gap: 0.85rem;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      padding: 0.25rem 0.1rem 0.6rem;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
     }
-    .featured-marquee-wrap:hover .featured-marquee-track {
-      animation-play-state: paused;
+    .featured-carousel-track::-webkit-scrollbar {
+      display: none;
     }
-    .featured-marquee-card {
-      width: 280px;
-      flex-shrink: 0;
+    .featured-carousel-item {
+      flex: 0 0 78%;
+      scroll-snap-align: start;
     }
     @media (min-width: 640px) {
-      .featured-marquee-card { width: 310px; }
+      .featured-carousel-track { gap: 1.15rem; }
+      .featured-carousel-item { flex: 0 0 calc(50% - 0.58rem); }
     }
-    @keyframes vmFeaturedScroll {
-      from { transform: translateX(0); }
-      to { transform: translateX(-50%); }
+    @media (min-width: 1024px) {
+      .featured-carousel-track { gap: 1.25rem; }
+      .featured-carousel-item { flex: 0 0 calc(33.333% - 0.84rem); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .featured-marquee-track { animation: none; }
       .promo-slide { transition: none; }
     }
   </style>
@@ -622,7 +622,7 @@
 
   <div id="client-view">
   <!-- Hero Search with Ambient Liquid Motion -->
-  <section class="relative bg-gradient-to-b from-slatex-950 via-[#1f1636] to-slatex-900 text-white overflow-hidden">
+  <section id="store-hero-section" class="relative bg-gradient-to-b from-slatex-950 via-[#1f1636] to-slatex-900 text-white overflow-hidden">
     <!-- Floating Liquid Orbs -->
     <div class="absolute -top-20 -left-16 w-72 h-72 rounded-full bg-brand-600/25 blur-3xl animate-float-slow pointer-events-none"></div>
     <div class="absolute -bottom-24 right-0 w-96 h-96 rounded-full bg-purple-500/20 blur-3xl animate-float-reverse pointer-events-none"></div>
@@ -1029,6 +1029,23 @@
 
     <!-- Catalog Section -->
     <section id="all-catalog-section" class="space-y-5">
+      <!-- Dedicated Category View Bar (solo visible al entrar a una sección / banner) -->
+      <div id="category-view-bar" class="hidden flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/95 border border-slatex-200/80 rounded-2xl p-3 sm:p-4 shadow-sm">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="btn-cat-back" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slatex-900 hover:bg-brand-600 text-white text-xs font-bold transition-colors shrink-0">
+            ← Regresar
+          </button>
+          <div class="min-w-0">
+            <span class="block text-[10px] font-bold uppercase tracking-widest text-brand-600">Sección</span>
+            <h2 id="cat-view-title" class="text-base sm:text-xl font-extrabold text-slatex-900 truncate leading-tight">Categoría</h2>
+          </div>
+        </div>
+        <div class="relative w-full sm:w-64">
+          <i data-lucide="search" class="w-4 h-4 text-brand-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="cat-view-search" type="text" placeholder="Buscar en esta sección..." class="w-full h-9 bg-slatex-50 border border-slatex-200 rounded-full pl-9 pr-3 text-xs text-slatex-800 placeholder-slatex-400 focus:outline-none focus:border-brand-500" />
+        </div>
+      </div>
+
       <!-- Integrated Catalog Header (No redundant category pills) -->
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-2 border-b border-slatex-200/70">
         <div>
@@ -1058,7 +1075,7 @@
       </div>
 
       <!-- Product Grid -->
-      <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      <div id="catalog-grid" class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4 lg:gap-5"></div>
 
       <!-- Catalog Pagination -->
       <div id="catalog-pagination" class="hidden mt-6"></div>
@@ -2811,13 +2828,31 @@
 
 
 
+    let featuredAutoTimer = null;
+    function stopFeaturedAuto() {
+      if (featuredAutoTimer) { clearInterval(featuredAutoTimer); featuredAutoTimer = null; }
+    }
+
     function renderFeatured() {
       const section = document.getElementById('featured-stock-section');
       const grid = document.getElementById('featured-grid');
-      const isFiltering = state.search.trim() !== '' || state.category !== 'Todas' || Boolean(state.vehicle.make);
+      const isFiltering = state.search.trim() !== '' || state.category !== 'Todas' || Boolean(state.vehicle.make) || Boolean(state.categoryView);
       const promoSec = document.getElementById('promo-banners-section');
-      if (promoSec) promoSec.classList.toggle('hidden', isFiltering);
+      const brandsSec = document.getElementById('brands-carousel-section');
+      const heroSec = document.getElementById('store-hero-section');
+      const catBar = document.getElementById('category-view-bar');
 
+      if (heroSec) heroSec.classList.toggle('hidden', Boolean(state.categoryView));
+      if (brandsSec) brandsSec.classList.toggle('hidden', Boolean(state.categoryView));
+      if (promoSec) promoSec.classList.toggle('hidden', isFiltering);
+      if (catBar) {
+        catBar.classList.toggle('hidden', !state.categoryView);
+        catBar.classList.toggle('flex', Boolean(state.categoryView));
+        const t = document.getElementById('cat-view-title');
+        if (t && state.categoryView) t.textContent = state.categoryView;
+      }
+
+      stopFeaturedAuto();
       if (isFiltering) {
         section.classList.add('hidden');
         return;
@@ -2828,122 +2863,86 @@
         return;
       }
       section.classList.remove('hidden');
-      const useCarousel = featured.length > 4;
-      grid.className = useCarousel ? 'featured-marquee-wrap' : (featured.length === 4 ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5' : 'grid grid-cols-1 md:grid-cols-3 gap-5');
-      const renderFeatCard = (p, isMarquee) => {
+
+      const renderFeatCard = (p) => {
+        const imgs = getPartImages(p);
+        const multi = imgs.length > 1;
         return `
-          <div data-detail="${p.id}" class="${isMarquee ? 'featured-marquee-card ' : ''}detail-card cursor-pointer group bg-gradient-to-br from-slatex-900 via-[#251b3f] to-slatex-950 text-white rounded-3xl p-5 border border-white/15 shadow-lg hover:shadow-2xl hover:border-brand-400/50 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between">
+          <div data-detail="${p.id}" class="featured-carousel-item detail-card cursor-pointer group bg-gradient-to-br from-slatex-900 via-[#251b3f] to-slatex-950 text-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 border border-white/15 shadow-lg hover:shadow-2xl hover:border-brand-400/50 transition-all duration-300 flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-brand-300">${p.category}</span>
-                <button type="button" data-copy="${p.partNumber}" class="copy-code-btn inline-flex items-center gap-1 font-mono text-[11px] px-2.5 py-1 rounded-full liquid-pill hover:bg-brand-600/50 text-brand-200 transition-colors" title="Copiar N° de parte">
-                  ${p.partNumber}
+                <span class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-brand-300 truncate">${esc(p.category)}</span>
+                <button type="button" data-copy="${esc(p.partNumber)}" class="copy-code-btn inline-flex items-center gap-1 font-mono text-[10px] sm:text-[11px] px-2 py-0.5 rounded-full liquid-pill hover:bg-brand-600/50 text-brand-200 transition-colors shrink-0" title="Copiar N° de parte">
+                  ${esc(p.partNumber)}
                   <i data-lucide="copy" class="w-3 h-3"></i>
                 </button>
               </div>
-
-              ${(() => {
-                const imgs = getPartImages(p);
-                const multi = imgs.length > 1;
-                return `
-                  <div class="gallery-wrap relative mt-4 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/50 aspect-[4/3] ring-1 ring-white/15" data-part-gallery="${p.id}" data-img-idx="0">
-                    <img src="${esc(imgs[0])}" alt="${esc(p.name)}" class="gallery-slide-img absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-xl group-hover:scale-105 transition-transform duration-500" />
-                    <div class="part-image-glaze-dark"></div>
-                    ${multi ? `
-                      <button type="button" data-gallery-nav="-1" class="gallery-nav-btn absolute z-10 left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm transition-colors" aria-label="Imagen anterior">‹</button>
-                      <button type="button" data-gallery-nav="1" class="gallery-nav-btn absolute z-10 right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm transition-colors" aria-label="Siguiente imagen">›</button>
-                      <div class="absolute z-10 bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-slatex-950/45 backdrop-blur-sm">
-                        ${imgs.map((_, i) => `<span class="gallery-dot w-1.5 h-1.5 rounded-full transition-all ${i === 0 ? 'bg-brand-600 scale-125' : 'bg-white/80'}"></span>`).join('')}
-                      </div>
-                    ` : ''}
-                  </div>
-                `;
-              })()}
-
-              <div class="mt-4 min-w-0">
-                <p class="text-[11px] font-semibold text-brand-300 uppercase tracking-wider">${p.brand}</p>
-                <h4 class="text-sm sm:text-base font-bold text-white leading-snug mt-0.5 line-clamp-2">${p.name}</h4>
+              <div class="gallery-wrap relative mt-3 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/50 aspect-[4/3] ring-1 ring-white/15" data-part-gallery="${p.id}" data-img-idx="0">
+                <img src="${esc(imgs[0])}" alt="${esc(p.name)}" class="gallery-slide-img absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-xl group-hover:scale-105 transition-transform duration-500" />
+                <div class="part-image-glaze-dark"></div>
+                ${multi ? `
+                  <button type="button" data-gallery-nav="-1" class="gallery-nav-btn absolute z-10 left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm text-xs" aria-label="Imagen anterior">‹</button>
+                  <button type="button" data-gallery-nav="1" class="gallery-nav-btn absolute z-10 right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm text-xs" aria-label="Siguiente imagen">›</button>
+                ` : ''}
+              </div>
+              <div class="mt-3 min-w-0">
+                <h4 class="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-2 min-h-[2.1rem] sm:min-h-[2.5rem]">${esc(p.name)}</h4>
+                <p class="text-[11px] text-slate-300/80 mt-1 truncate">${p.compatibility && p.compatibility.length ? esc(p.compatibility[0]) : 'Consultar compatibilidad'}</p>
               </div>
             </div>
-
-            <div class="mt-5 pt-3.5 border-t border-white/10 flex items-center justify-between gap-3">
-              <span class="text-lg font-extrabold text-white">${formatMXN(p.price)}</span>
-              <button type="button" data-add="${p.id}" class="add-cart-btn px-4 py-1.5 rounded-full bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-xs font-semibold transition-all inline-flex items-center gap-1 shadow-sm">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                Agregar
-              </button>
+            <div class="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between gap-2">
+              <span class="text-base sm:text-lg font-extrabold text-white">${formatMXN(p.price)}</span>
+              <button type="button" data-add-cart="${p.id}" class="add-cart-btn px-3 py-1.5 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-[11px] font-bold transition-colors whitespace-nowrap">+ Agregar</button>
             </div>
           </div>
         `;
-            };
-      if (useCarousel) {
-        const itemsHtml = featured.map((p) => renderFeatCard(p, true)).join('');
-        grid.innerHTML = `<div class="featured-marquee-track">${itemsHtml}${itemsHtml}</div>`;
-      } else {
-        grid.innerHTML = featured.map((p) => renderFeatCard(p, false)).join('');
-      }
-    }
+      };
 
-    const CATALOG_PAGE_SIZE = 30;
-    const ADMIN_PAGE_SIZE = 30;
-    let catalogPage = 1;
-    let adminPage = 1;
-    const DEFAULT_FALLBACK_YEARS = Array.from({ length: 47 }, (_, i) => 2026 - i);
-
-    function renderPaginationBar(container, currentPage, totalItems, pageSize, onPageChange) {
-      if (!container) return;
-      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-      if (totalItems <= pageSize) {
-        container.classList.add('hidden');
-        container.innerHTML = '';
-        return;
-      }
-      container.classList.remove('hidden');
-      const start = (currentPage - 1) * pageSize + 1;
-      const end = Math.min(totalItems, currentPage * pageSize);
-
-      const pages = [];
-      const pushPage = (p) => { if (!pages.includes(p)) pages.push(p); };
-      pushPage(1);
-      for (let p = Math.max(2, currentPage - 1); p <= Math.min(totalPages - 1, currentPage + 1); p++) pushPage(p);
-      if (totalPages > 1) pushPage(totalPages);
-
-      let buttonsHtml = '';
-      let prev = 0;
-      for (const p of pages) {
-        if (prev && p - prev > 1) {
-          buttonsHtml += '<span class="px-1.5 text-xs text-slatex-400 select-none">…</span>';
-        }
-        const active = p === currentPage;
-        buttonsHtml += `<button type="button" data-page="${p}" class="pag-btn min-w-[34px] h-8 px-2.5 rounded-full text-xs font-semibold transition-colors ${active ? 'bg-brand-600 text-white shadow-sm' : 'bg-white border border-slatex-200 text-slatex-700 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700'}">${p}</button>`;
-        prev = p;
-      }
-
-      container.innerHTML = `
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p class="text-xs text-slatex-500 font-medium">
-            Página <strong class="text-slatex-800">${currentPage}</strong> de <strong class="text-slatex-800">${totalPages}</strong>
-            <span class="mx-1.5 text-slatex-300">·</span>
-            Mostrando <strong class="text-slatex-800">${start}–${end}</strong> de <strong class="text-slatex-800">${totalItems}</strong>
-          </p>
-          <div class="flex flex-wrap items-center justify-center gap-1.5">
-            <button type="button" data-page="${currentPage - 1}" ${currentPage <= 1 ? 'disabled' : ''} class="pag-btn h-8 px-3 rounded-full text-xs font-semibold bg-white border border-slatex-200 text-slatex-700 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">« Anterior</button>
-            ${buttonsHtml}
-            <button type="button" data-page="${currentPage + 1}" ${currentPage >= totalPages ? 'disabled' : ''} class="pag-btn h-8 px-3 rounded-full text-xs font-semibold bg-white border border-slatex-200 text-slatex-700 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">Siguiente »</button>
-          </div>
+      grid.className = 'featured-carousel-outer group';
+      grid.innerHTML = `
+        <div id="featured-carousel-track" class="featured-carousel-track">
+          ${featured.map(renderFeatCard).join('')}
         </div>
+        ${featured.length > 1 ? `
+          <button type="button" id="feat-prev-btn" class="hidden sm:flex absolute z-10 -left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slatex-900/80 hover:bg-brand-600 text-white items-center justify-center shadow-lg border border-white/15 transition-all text-lg leading-none" aria-label="Anterior destacada">‹</button>
+          <button type="button" id="feat-next-btn" class="hidden sm:flex absolute z-10 -right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slatex-900/80 hover:bg-brand-600 text-white items-center justify-center shadow-lg border border-white/15 transition-all text-lg leading-none" aria-label="Siguiente destacada">›</button>
+        ` : ''}
       `;
 
-      container.querySelectorAll('.pag-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (btn.disabled) return;
-          const next = Number(btn.getAttribute('data-page'));
-          if (next >= 1 && next <= totalPages && next !== currentPage) {
-            onPageChange(next);
-          }
-        });
-      });
+      const track = document.getElementById('featured-carousel-track');
+      if (!track || featured.length <= 1) return;
+
+      const stepScroll = (dir = 1) => {
+        const firstCard = track.querySelector('.featured-carousel-item');
+        if (!firstCard) return;
+        const gap = parseFloat(getComputedStyle(track).gap) || 16;
+        const step = firstCard.getBoundingClientRect().width + gap;
+        const maxScroll = track.scrollWidth - track.clientWidth - 4;
+        if (dir > 0) {
+          if (track.scrollLeft >= maxScroll) track.scrollTo({ left: 0, behavior: 'smooth' });
+          else track.scrollBy({ left: step, behavior: 'smooth' });
+        } else {
+          if (track.scrollLeft <= 4) track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
+          else track.scrollBy({ left: -step, behavior: 'smooth' });
+        }
+      };
+
+      const startAuto = () => {
+        stopFeaturedAuto();
+        featuredAutoTimer = setInterval(() => stepScroll(1), 3600);
+      };
+
+      const prevBtn = document.getElementById('feat-prev-btn');
+      const nextBtn = document.getElementById('feat-next-btn');
+      if (prevBtn) prevBtn.addEventListener('click', (e) => { e.stopPropagation(); stepScroll(-1); startAuto(); });
+      if (nextBtn) nextBtn.addEventListener('click', (e) => { e.stopPropagation(); stepScroll(1); startAuto(); });
+      track.addEventListener('mouseenter', stopFeaturedAuto);
+      track.addEventListener('mouseleave', startAuto);
+      track.addEventListener('touchstart', stopFeaturedAuto, { passive: true });
+      track.addEventListener('touchend', startAuto, { passive: true });
+      startAuto();
     }
+
 
     function renderCatalog() {
       const list = getFilteredParts();
@@ -2981,47 +2980,41 @@
         return;
       }
 
-      const totalPages = Math.max(1, Math.ceil(list.length / CATALOG_PAGE_SIZE));
-      if (catalogPage > totalPages) catalogPage = 1;
-      const pageItems = list.slice((catalogPage - 1) * CATALOG_PAGE_SIZE, catalogPage * CATALOG_PAGE_SIZE);
-
       empty.classList.add('hidden');
+      const totalPages = Math.max(1, Math.ceil(list.length / CATALOG_PAGE_SIZE));
+      if (catalogPage > totalPages) catalogPage = totalPages;
+      const startIdx = (catalogPage - 1) * CATALOG_PAGE_SIZE;
+      const pageItems = list.slice(startIdx, startIdx + CATALOG_PAGE_SIZE);
+      if (pagEl && typeof renderPaginationBar === 'function') {
+        renderPaginationBar(pagEl, catalogPage, list.length, CATALOG_PAGE_SIZE, (nextPage) => {
+          catalogPage = nextPage;
+          renderCatalog();
+          const target = document.getElementById('all-catalog-section');
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
       grid.innerHTML = pageItems.map((p) => {
         const inCartQty = state.cart[p.id] || 0;
 
         return `
-          <article data-detail="${p.id}" class="detail-card cursor-pointer group liquid-glass-light rounded-3xl hover:border-brand-300/80 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl flex flex-col justify-between overflow-hidden">
+          <article data-detail="${p.id}" class="detail-card cursor-pointer group liquid-glass-light rounded-2xl sm:rounded-3xl hover:border-brand-300/80 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl flex flex-col justify-between overflow-hidden">
             <div>
-              ${(() => {
-                const imgs = getPartImages(p);
-                const multi = imgs.length > 1;
-                return `
-                  <div class="gallery-wrap relative bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 aspect-[4/3] overflow-hidden m-2.5 rounded-2xl" data-part-gallery="${p.id}" data-img-idx="0">
-                    <img src="${esc(imgs[0])}" alt="${esc(p.name)}" class="gallery-slide-img absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-xl group-hover:scale-105 transition-transform duration-500" />
-                    <div class="part-image-glaze"></div>
-                    <span class="absolute z-10 top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-slatex-700 border border-slatex-200/60 shadow-sm">
-                      ${esc(p.category)}
-                    </span>
-                    <button type="button" data-copy="${esc(p.partNumber)}" class="copy-code-btn absolute z-10 top-2.5 right-2.5 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-brand-800 bg-white/90 backdrop-blur-md hover:bg-brand-50 px-2.5 py-0.5 rounded-full shadow-sm border border-slatex-200/60 transition-colors" title="Copiar N° de parte">
-                      ${esc(p.partNumber)}
-                      <i data-lucide="copy" class="w-3 h-3"></i>
-                    </button>
-                    ${multi ? `
-                      <button type="button" data-gallery-nav="-1" class="gallery-nav-btn absolute z-10 left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slatex-950/60 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm transition-colors" aria-label="Imagen anterior">‹</button>
-                      <button type="button" data-gallery-nav="1" class="gallery-nav-btn absolute z-10 right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-slatex-950/60 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm transition-colors" aria-label="Siguiente imagen">›</button>
-                      <div class="absolute z-10 bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2 py-0.5 rounded-full bg-slatex-950/45 backdrop-blur-sm">
-                        ${imgs.map((_, i) => `<span class="gallery-dot w-1.5 h-1.5 rounded-full transition-all ${i === 0 ? 'bg-brand-600 scale-125' : 'bg-white/80'}"></span>`).join('')}
-                      </div>
-                    ` : ''}
-                  </div>
-                `;
-              })()}
+              <div class="relative bg-slatex-100 aspect-[4/3] overflow-hidden m-2.5 rounded-2xl">
+                <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/85 backdrop-blur-md text-slatex-700 border border-white shadow-sm">
+                  ${p.category}
+                </span>
+                <button type="button" data-copy="${p.partNumber}" class="copy-code-btn absolute top-2.5 right-2.5 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-brand-800 bg-white/90 backdrop-blur-md hover:bg-brand-50 px-2.5 py-0.5 rounded-full shadow-sm border border-white transition-colors" title="Copiar N° de parte">
+                  ${p.partNumber}
+                  <i data-lucide="copy" class="w-3 h-3"></i>
+                </button>
+              </div>
 
               <div class="px-5 pt-2 pb-0">
-                <p class="text-[11px] font-semibold text-brand-700 uppercase tracking-wider">${esc(p.brand)}</p>
-                <h4 class="text-sm font-bold text-slatex-900 leading-snug line-clamp-2 mt-0.5">${esc(p.name)}</h4>
+                <p class="text-[11px] font-semibold text-brand-700 uppercase tracking-wider">${p.brand}</p>
+                <h4 class="text-sm font-bold text-slatex-900 leading-snug line-clamp-2 mt-0.5">${p.name}</h4>
                 <p class="mt-1.5 text-xs text-slatex-500 line-clamp-1">
-                  ${p.compatibility && p.compatibility.length ? `${esc(p.compatibility[0])}${p.compatibility.length > 1 ? ` +${p.compatibility.length - 1}` : ''}` : 'Consultar compatibilidad'}
+                  ${p.compatibility[0]}${p.compatibility.length > 1 ? ` +${p.compatibility.length - 1}` : ''}
                 </p>
               </div>
             </div>
@@ -3036,12 +3029,6 @@
           </article>
         `;
       }).join('');
-      renderPaginationBar(pagEl, catalogPage, list.length, CATALOG_PAGE_SIZE, (nextPage) => {
-        catalogPage = nextPage;
-        renderCatalog();
-        const catGrid = document.getElementById('catalog-grid');
-        if (catGrid) catGrid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
 
       lucide.createIcons();
     }
@@ -3081,12 +3068,9 @@
         subtotal += lineTotal;
         return `
           <div class="p-3.5 rounded-2xl border border-slatex-200 bg-white flex items-start justify-between gap-3">
-            <div class="relative w-14 h-14 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/70 shrink-0 overflow-hidden">
-              <img src="${esc(part.image)}" alt="${esc(part.name)}" class="absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
-            </div>
             <div class="min-w-0 flex-1">
-              <span class="font-mono text-[11px] font-bold text-brand-700">${esc(part.partNumber)}</span>
-              <h5 class="text-sm font-bold text-slatex-900 leading-snug truncate">${esc(part.name)}</h5>
+              <span class="font-mono text-[11px] font-bold text-brand-700">${part.partNumber}</span>
+              <h5 class="text-sm font-bold text-slatex-900 leading-snug truncate">${part.name}</h5>
               <p class="text-xs text-slatex-500 mt-0.5">${formatMXN(part.price)} c/u</p>
               <div class="mt-2.5 flex items-center gap-2">
                 <button type="button" data-cart-dec="${part.id}" class="cart-dec-btn w-7 h-7 rounded-full bg-slatex-100 hover:bg-slatex-200 text-slatex-700 font-bold flex items-center justify-center">-</button>
@@ -3132,23 +3116,9 @@
           </button>
         </div>
 
-        ${(() => {
-          const imgs = getPartImages(p);
-          const multi = imgs.length > 1;
-          return `
-            <div class="gallery-wrap relative mt-4 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 aspect-[16/9] border border-slatex-200/80" data-part-gallery="${p.id}" data-img-idx="0">
-              <img src="${esc(imgs[0])}" alt="${esc(p.name)}" class="gallery-slide-img absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-xl" />
-              <div class="part-image-glaze"></div>
-              ${multi ? `
-                <button type="button" data-gallery-nav="-1" class="gallery-nav-btn absolute z-10 left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white text-base flex items-center justify-center backdrop-blur-sm transition-colors" aria-label="Imagen anterior">‹</button>
-                <button type="button" data-gallery-nav="1" class="gallery-nav-btn absolute z-10 right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white text-base flex items-center justify-center backdrop-blur-sm transition-colors" aria-label="Siguiente imagen">›</button>
-                <div class="absolute z-10 bottom-2.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slatex-950/45 backdrop-blur-sm">
-                  ${imgs.map((_, i) => `<span class="gallery-dot w-1.5 h-1.5 rounded-full transition-all ${i === 0 ? 'bg-brand-600 scale-125' : 'bg-white/80'}"></span>`).join('')}
-                </div>
-              ` : ''}
-            </div>
-          `;
-        })()}
+        <div class="mt-4 overflow-hidden rounded-2xl bg-slatex-100 aspect-[16/9] border border-slatex-200/80">
+          <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover" />
+        </div>
 
         <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="p-3.5 rounded-2xl bg-slatex-100/80 border border-slatex-200/80 flex items-center justify-between gap-2">
@@ -3189,10 +3159,10 @@
           <div>
             <h4 class="text-[11px] font-bold uppercase tracking-wider text-slatex-400 mb-2">Compatibilidad</h4>
             <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs sm:text-sm text-slatex-700">
-              ${(p.compatibility && p.compatibility.length ? p.compatibility : ['Consultar compatibilidad']).map((car) => `
+              ${p.compatibility.map((car) => `
                 <li class="flex items-center gap-2">
                   <i data-lucide="check" class="w-4 h-4 text-brand-600 shrink-0"></i>
-                  <span>${esc(car)}</span>
+                  <span>${car}</span>
                 </li>
               `).join('')}
             </ul>
@@ -3255,10 +3225,11 @@
       document.getElementById('cart-drawer').classList.add('hidden');
     }
 
+
     function renderCategoryShelves() {
       const container = document.getElementById('category-shelves-section');
       if (!container) return;
-      const isFiltering = state.search.trim() !== '' || state.category !== 'Todas' || Boolean(state.vehicle.make);
+      const isFiltering = state.search.trim() !== '' || state.category !== 'Todas' || Boolean(state.vehicle.make) || Boolean(state.categoryView);
       if (isFiltering || (isCatalogLoading && PARTS.length === 0)) {
         container.classList.add('hidden');
         container.innerHTML = '';
@@ -3297,23 +3268,23 @@
               Ver todas →
             </button>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
             ${s.items.map((p) => {
               const imgs = getPartImages(p);
               return `
-                <article data-detail="${p.id}" class="detail-card cursor-pointer group bg-white rounded-2xl p-4 border border-slatex-200/80 hover:border-brand-400/60 hover:shadow-lg transition-all flex flex-col justify-between">
+                <article data-detail="${p.id}" class="detail-card cursor-pointer group bg-white rounded-2xl p-2.5 sm:p-4 border border-slatex-200/80 hover:border-brand-400/60 hover:shadow-lg transition-all flex flex-col justify-between">
                   <div>
                     <div class="relative w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 overflow-hidden mb-3">
                       <img src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" class="absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-lg group-hover:scale-105 transition-transform duration-300" />
                       <span class="absolute top-2 right-2 font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-brand-700 border border-brand-200/80 shadow-sm">${esc(p.partNumber)}</span>
                     </div>
                     <p class="text-[10px] font-bold uppercase tracking-wider text-brand-600">${esc(p.brand)}</p>
-                    <h4 class="text-xs sm:text-sm font-bold text-slatex-900 mt-0.5 line-clamp-2 min-h-[2.4rem]">${esc(p.name)}</h4>
+                    <h4 class="text-[11px] sm:text-sm font-bold text-slatex-900 mt-0.5 line-clamp-2 min-h-[2rem] sm:min-h-[2.4rem] leading-snug">${esc(p.name)}</h4>
                     <p class="text-[11px] text-slatex-500 mt-1 truncate">${p.compatibility && p.compatibility.length ? `${esc(p.compatibility[0])}${p.compatibility.length > 1 ? ` +${p.compatibility.length - 1}` : ''}` : 'Consultar compatibilidad'}</p>
                   </div>
                   <div class="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slatex-100">
                     <span class="text-sm sm:text-base font-extrabold text-slatex-900">${formatMXN(p.price)}</span>
-                    <button type="button" data-add-cart="${p.id}" class="add-cart-btn px-3 py-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition-colors">+ Agregar</button>
+                    <button type="button" data-add-cart="${p.id}" class="add-cart-btn px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[10px] sm:text-[11px] font-bold transition-colors whitespace-nowrap">+ Agregar</button>
                   </div>
                 </article>
               `;
@@ -3323,17 +3294,46 @@
       `).join('');
     }
 
-    function jumpToCategory(cat) {
+    function openCategoryView(cat, pushHistory = true) {
       catalogPage = 1;
+      state.categoryView = cat;
       state.category = cat;
       state.search = '';
+      const catSearch = document.getElementById('cat-view-search');
+      if (catSearch) catSearch.value = '';
       if (typeof searchInput !== 'undefined' && searchInput) searchInput.value = '';
       if (typeof clearSearchBtn !== 'undefined' && clearSearchBtn) clearSearchBtn.classList.add('hidden');
+      if (pushHistory && window.history && window.history.pushState) {
+        try { window.history.pushState({ categoryView: cat }, '', '#categoria=' + encodeURIComponent(cat)); } catch (_) {}
+      }
       renderFeatured();
       renderCategoryShelves();
       renderCatalog();
-      const target = document.getElementById('all-catalog-section');
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      lucide.createIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function exitCategoryView(pushHistory = true) {
+      catalogPage = 1;
+      state.categoryView = null;
+      state.category = 'Todas';
+      state.search = '';
+      const catSearch = document.getElementById('cat-view-search');
+      if (catSearch) catSearch.value = '';
+      if (typeof searchInput !== 'undefined' && searchInput) searchInput.value = '';
+      if (typeof clearSearchBtn !== 'undefined' && clearSearchBtn) clearSearchBtn.classList.add('hidden');
+      if (pushHistory && window.history && window.history.pushState) {
+        try { window.history.pushState({}, '', window.location.pathname + window.location.search); } catch (_) {}
+      }
+      renderFeatured();
+      renderCategoryShelves();
+      renderCatalog();
+      lucide.createIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function jumpToCategory(cat) {
+      openCategoryView(cat, true);
     }
 
     function initPromoBannerCarousel() {
@@ -6921,6 +6921,24 @@
     if (bulkValEl) bulkValEl.addEventListener('change', populateBulkVisOptions);
     if (bulkHideBtn) bulkHideBtn.addEventListener('click', () => applyBulkVisibility(true, bulkHideBtn));
     if (bulkShowBtn) bulkShowBtn.addEventListener('click', () => applyBulkVisibility(false, bulkShowBtn));
+    const catBackBtn = document.getElementById('btn-cat-back');
+    const catViewSearch = document.getElementById('cat-view-search');
+    if (catBackBtn) catBackBtn.addEventListener('click', () => exitCategoryView(true));
+    if (catViewSearch) {
+      catViewSearch.addEventListener('input', (e) => {
+        catalogPage = 1;
+        state.search = e.target.value;
+        renderCatalog();
+      });
+    }
+    window.addEventListener('popstate', () => {
+      if (window.location.hash && window.location.hash.startsWith('#categoria=')) {
+        const cat = decodeURIComponent(window.location.hash.replace('#categoria=', ''));
+        if (cat) openCategoryView(cat, false);
+      } else if (state.categoryView) {
+        exitCategoryView(false);
+      }
+    });
     initPromoBannerCarousel();
   </script>
 </body>
