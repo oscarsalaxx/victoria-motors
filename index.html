@@ -493,6 +493,83 @@
     @media (prefers-reduced-motion: reduce) {
       .vm-car-body, .vm-wheel, .vm-road-line, .vm-speed-line { animation: none; }
     }
+
+    /* Panoramic Category Banner Slideshow */
+    .promo-banner-shell {
+      position: relative;
+      width: 100%;
+      height: 195px;
+      border-radius: 1.5rem;
+      overflow: hidden;
+      background: #0f0a1d;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 40px -18px rgba(76, 29, 149, 0.45);
+    }
+    @media (min-width: 640px) {
+      .promo-banner-shell { height: 225px; }
+    }
+    @media (min-width: 1024px) {
+      .promo-banner-shell { height: 255px; }
+    }
+    .promo-slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.85s ease-in-out;
+      cursor: pointer;
+    }
+    .promo-slide.is-active {
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 2;
+    }
+    .promo-slide img.promo-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: right center;
+    }
+    .promo-slide-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(95deg, rgba(15, 10, 29, 0.94) 0%, rgba(28, 17, 56, 0.82) 38%, rgba(28, 17, 56, 0.25) 68%, rgba(15, 10, 29, 0.08) 100%);
+    }
+
+    /* Slow auto-scroll marquee for Featured (> 4 items) */
+    .featured-marquee-wrap {
+      overflow: hidden;
+      position: relative;
+      padding: 0.25rem 0 0.5rem;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
+    }
+    .featured-marquee-track {
+      display: flex;
+      gap: 1.25rem;
+      width: max-content;
+      animation: vmFeaturedScroll 42s linear infinite;
+    }
+    .featured-marquee-wrap:hover .featured-marquee-track {
+      animation-play-state: paused;
+    }
+    .featured-marquee-card {
+      width: 280px;
+      flex-shrink: 0;
+    }
+    @media (min-width: 640px) {
+      .featured-marquee-card { width: 310px; }
+    }
+    @keyframes vmFeaturedScroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .featured-marquee-track { animation: none; }
+      .promo-slide { transition: none; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col text-slatex-800 antialiased overflow-x-hidden">
@@ -663,6 +740,96 @@
 
   <!-- Main Content -->
   <main class="relative flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11 space-y-10">
+
+    <!-- Panoramic Category Banners Carousel (5 secciones principales) -->
+    <section id="promo-banners-section" class="space-y-2.5" aria-label="Secciones principales">
+      <div class="promo-banner-shell group" id="promo-banner-shell">
+        <div class="promo-slide is-active" data-banner-cat="Motor">
+          <img src="./assets/banners/banner_motor.jpg" alt="Refacciones de Motor" class="promo-bg" />
+          <div class="promo-slide-scrim"></div>
+          <div class="relative z-10 h-full flex flex-col justify-center px-6 sm:px-10 lg:px-14 max-w-xl">
+            <div class="inline-flex items-center gap-2 mb-2.5">
+              <img src="./assets/victoria_shield.png" alt="Victoria Motors" class="w-6 h-6 object-contain" />
+              <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-brand-300">Victoria Motors · Sección</span>
+            </div>
+            <h3 class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-none">Motor</h3>
+            <p class="mt-2 text-xs sm:text-sm text-slate-200/90 max-w-md">Anillos, juntas, válvulas, bandas de tiempo y componentes internos de precisión.</p>
+            <div class="mt-4">
+              <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-lg shadow-brand-900/40 transition-colors">Explorar Motor →</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="promo-slide" data-banner-cat="Suspensión">
+          <img src="./assets/banners/banner_suspension.jpg" alt="Refacciones de Suspensión" class="promo-bg" />
+          <div class="promo-slide-scrim"></div>
+          <div class="relative z-10 h-full flex flex-col justify-center px-6 sm:px-10 lg:px-14 max-w-xl">
+            <div class="inline-flex items-center gap-2 mb-2.5">
+              <img src="./assets/victoria_shield.png" alt="Victoria Motors" class="w-6 h-6 object-contain" />
+              <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-brand-300">Victoria Motors · Sección</span>
+            </div>
+            <h3 class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-none">Suspensión</h3>
+            <p class="mt-2 text-xs sm:text-sm text-slate-200/90 max-w-md">Amortiguadores, horquillas, rótulas, terminales y bases para un manejo firme.</p>
+            <div class="mt-4">
+              <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-lg shadow-brand-900/40 transition-colors">Explorar Suspensión →</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="promo-slide" data-banner-cat="Frenos">
+          <img src="./assets/banners/banner_frenos.jpg" alt="Refacciones de Frenos" class="promo-bg" />
+          <div class="promo-slide-scrim"></div>
+          <div class="relative z-10 h-full flex flex-col justify-center px-6 sm:px-10 lg:px-14 max-w-xl">
+            <div class="inline-flex items-center gap-2 mb-2.5">
+              <img src="./assets/victoria_shield.png" alt="Victoria Motors" class="w-6 h-6 object-contain" />
+              <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-brand-300">Victoria Motors · Sección</span>
+            </div>
+            <h3 class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-none">Frenos</h3>
+            <p class="mt-2 text-xs sm:text-sm text-slate-200/90 max-w-md">Balatas cerámicas, discos ventilados, cilindros y mangueras de alta seguridad.</p>
+            <div class="mt-4">
+              <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-lg shadow-brand-900/40 transition-colors">Explorar Frenos →</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="promo-slide" data-banner-cat="Eléctrico">
+          <img src="./assets/banners/banner_electrico.jpg" alt="Refacciones Eléctricas" class="promo-bg" />
+          <div class="promo-slide-scrim"></div>
+          <div class="relative z-10 h-full flex flex-col justify-center px-6 sm:px-10 lg:px-14 max-w-xl">
+            <div class="inline-flex items-center gap-2 mb-2.5">
+              <img src="./assets/victoria_shield.png" alt="Victoria Motors" class="w-6 h-6 object-contain" />
+              <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-brand-300">Victoria Motors · Sección</span>
+            </div>
+            <h3 class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-none">Eléctrico</h3>
+            <p class="mt-2 text-xs sm:text-sm text-slate-200/90 max-w-md">Bujías, bobinas, sensores, alternadores, acumuladores y relevadores.</p>
+            <div class="mt-4">
+              <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-lg shadow-brand-900/40 transition-colors">Explorar Eléctrico →</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="promo-slide" data-banner-cat="Enfriamiento">
+          <img src="./assets/banners/banner_enfriamiento.jpg" alt="Refacciones de Enfriamiento" class="promo-bg" />
+          <div class="promo-slide-scrim"></div>
+          <div class="relative z-10 h-full flex flex-col justify-center px-6 sm:px-10 lg:px-14 max-w-xl">
+            <div class="inline-flex items-center gap-2 mb-2.5">
+              <img src="./assets/victoria_shield.png" alt="Victoria Motors" class="w-6 h-6 object-contain" />
+              <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-brand-300">Victoria Motors · Sección</span>
+            </div>
+            <h3 class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-none">Enfriamiento</h3>
+            <p class="mt-2 text-xs sm:text-sm text-slate-200/90 max-w-md">Radiadores, bombas de agua, termostatos, tomas y motoventiladores confiables.</p>
+            <div class="mt-4">
+              <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold shadow-lg shadow-brand-900/40 transition-colors">Explorar Enfriamiento →</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" id="promo-prev-btn" class="absolute z-20 left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/55 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all text-lg leading-none" aria-label="Banner anterior">‹</button>
+        <button type="button" id="promo-next-btn" class="absolute z-20 right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slate-950/55 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-all text-lg leading-none" aria-label="Banner siguiente">›</button>
+
+        <div id="promo-banner-dots" class="absolute z-20 bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/45 backdrop-blur-sm"></div>
+      </div>
+    </section>
 
     <!-- Featured Available Spotlight -->
     <section id="featured-stock-section" class="space-y-4">
@@ -857,8 +1024,11 @@
     </section>
 
 
+    <!-- Dynamic Category Shelves (se alimentan de las categorías activas de Admin) -->
+    <div id="category-shelves-section" class="space-y-9"></div>
+
     <!-- Catalog Section -->
-    <section class="space-y-5">
+    <section id="all-catalog-section" class="space-y-5">
       <!-- Integrated Catalog Header (No redundant category pills) -->
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-2 border-b border-slatex-200/70">
         <div>
@@ -1186,6 +1356,36 @@
         </div>
       </div>
 
+
+      <!-- Visibilidad por lote (Marca / Proveedor) -->
+      <div class="liquid-glass-light rounded-3xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <i data-lucide="eye-off" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slatex-900">Visibilidad por lote</p>
+            <p id="bulk-vis-summary" class="text-[11px] text-slatex-500">Oculta o muestra todas las refacciones de una marca o proveedor en un clic</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <select id="bulk-vis-type" class="h-9 bg-white/95 border border-slatex-200/90 rounded-full px-3 text-xs font-semibold text-slatex-700 focus:outline-none focus:border-brand-500">
+            <option value="brand">Por Marca</option>
+            <option value="supplier">Por Proveedor</option>
+          </select>
+          <select id="bulk-vis-value" class="h-9 min-w-[170px] max-w-[240px] bg-white/95 border border-slatex-200/90 rounded-full px-3 text-xs text-slatex-700 focus:outline-none focus:border-brand-500">
+            <option value="">Selecciona...</option>
+          </select>
+          <button id="btn-bulk-hide" type="button" class="h-9 px-3.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-40" disabled>
+            <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+            Ocultar todas
+          </button>
+          <button id="btn-bulk-show" type="button" class="h-9 px-3.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-40" disabled>
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+            Mostrar todas
+          </button>
+        </div>
+      </div>
 
       <!-- Admin Filter & Search Toolbar -->
       <div class="liquid-glass-light rounded-3xl p-4 flex flex-col md:flex-row items-center justify-between gap-3">
@@ -2615,20 +2815,24 @@
       const section = document.getElementById('featured-stock-section');
       const grid = document.getElementById('featured-grid');
       const isFiltering = state.search.trim() !== '' || state.category !== 'Todas' || Boolean(state.vehicle.make);
+      const promoSec = document.getElementById('promo-banners-section');
+      if (promoSec) promoSec.classList.toggle('hidden', isFiltering);
 
       if (isFiltering) {
         section.classList.add('hidden');
         return;
       }
-      const featured = PARTS.filter((p) => p.featured && !p.hidden).slice(0, 3);
+      const featured = PARTS.filter((p) => p.featured && !p.hidden);
       if (featured.length === 0) {
         section.classList.add('hidden');
         return;
       }
       section.classList.remove('hidden');
-      grid.innerHTML = featured.map((p) => {
+      const useCarousel = featured.length > 4;
+      grid.className = useCarousel ? 'featured-marquee-wrap' : (featured.length === 4 ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5' : 'grid grid-cols-1 md:grid-cols-3 gap-5');
+      const renderFeatCard = (p, isMarquee) => {
         return `
-          <div data-detail="${p.id}" class="detail-card cursor-pointer group bg-gradient-to-br from-slatex-900 via-[#251b3f] to-slatex-950 text-white rounded-3xl p-5 border border-white/15 shadow-lg hover:shadow-2xl hover:border-brand-400/50 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between">
+          <div data-detail="${p.id}" class="${isMarquee ? 'featured-marquee-card ' : ''}detail-card cursor-pointer group bg-gradient-to-br from-slatex-900 via-[#251b3f] to-slatex-950 text-white rounded-3xl p-5 border border-white/15 shadow-lg hover:shadow-2xl hover:border-brand-400/50 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] font-semibold uppercase tracking-wider text-brand-300">${p.category}</span>
@@ -2671,7 +2875,13 @@
             </div>
           </div>
         `;
-      }).join('');
+            };
+      if (useCarousel) {
+        const itemsHtml = featured.map((p) => renderFeatCard(p, true)).join('');
+        grid.innerHTML = `<div class="featured-marquee-track">${itemsHtml}${itemsHtml}</div>`;
+      } else {
+        grid.innerHTML = featured.map((p) => renderFeatCard(p, false)).join('');
+      }
     }
 
     const CATALOG_PAGE_SIZE = 30;
@@ -3045,8 +3255,234 @@
       document.getElementById('cart-drawer').classList.add('hidden');
     }
 
+    function renderCategoryShelves() {
+      const container = document.getElementById('category-shelves-section');
+      if (!container) return;
+      const isFiltering = state.search.trim() !== '' || state.category !== 'Todas' || Boolean(state.vehicle.make);
+      if (isFiltering || (isCatalogLoading && PARTS.length === 0)) {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+      const priority = ['Motor', 'Suspensión', 'Frenos', 'Eléctrico', 'Enfriamiento'];
+      const activeCats = getCategories().filter((c) => c !== 'Todas' && c !== 'Sin categoría');
+      const orderedCats = [
+        ...priority.filter((c) => activeCats.includes(c)),
+        ...activeCats.filter((c) => !priority.includes(c))
+      ];
+      const shelves = orderedCats
+        .map((cat) => {
+          const allInCat = PARTS.filter((p) => !p.hidden && p.category === cat);
+          return { cat, total: allInCat.length, items: allInCat.slice(0, 6) };
+        })
+        .filter((s) => s.total > 0);
+
+      if (!shelves.length) {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+      container.classList.remove('hidden');
+      container.innerHTML = shelves.map((s) => `
+        <section class="space-y-4">
+          <div class="flex items-end justify-between gap-4 pb-2 border-b border-slatex-200/70">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-widest text-brand-600">Categoría</span>
+              <div class="flex items-center gap-2 mt-0.5">
+                <h3 class="text-lg sm:text-xl font-bold text-slatex-900">${esc(s.cat)}</h3>
+                <span class="text-[11px] font-semibold text-slatex-500 bg-white/80 px-2.5 py-0.5 rounded-full border border-slatex-200/80">${s.total.toLocaleString('es-MX')} piezas</span>
+              </div>
+            </div>
+            <button type="button" data-shelf-cat="${esc(s.cat)}" class="shelf-view-all-btn text-xs font-bold text-brand-700 hover:text-white bg-brand-50 hover:bg-brand-600 border border-brand-200 px-3.5 py-1.5 rounded-full transition-colors shrink-0">
+              Ver todas →
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${s.items.map((p) => {
+              const imgs = getPartImages(p);
+              return `
+                <article data-detail="${p.id}" class="detail-card cursor-pointer group bg-white rounded-2xl p-4 border border-slatex-200/80 hover:border-brand-400/60 hover:shadow-lg transition-all flex flex-col justify-between">
+                  <div>
+                    <div class="relative w-full aspect-[4/3] rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 overflow-hidden mb-3">
+                      <img src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" class="absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-lg group-hover:scale-105 transition-transform duration-300" />
+                      <span class="absolute top-2 right-2 font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-brand-700 border border-brand-200/80 shadow-sm">${esc(p.partNumber)}</span>
+                    </div>
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-brand-600">${esc(p.brand)}</p>
+                    <h4 class="text-xs sm:text-sm font-bold text-slatex-900 mt-0.5 line-clamp-2 min-h-[2.4rem]">${esc(p.name)}</h4>
+                    <p class="text-[11px] text-slatex-500 mt-1 truncate">${p.compatibility && p.compatibility.length ? `${esc(p.compatibility[0])}${p.compatibility.length > 1 ? ` +${p.compatibility.length - 1}` : ''}` : 'Consultar compatibilidad'}</p>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slatex-100">
+                    <span class="text-sm sm:text-base font-extrabold text-slatex-900">${formatMXN(p.price)}</span>
+                    <button type="button" data-add-cart="${p.id}" class="add-cart-btn px-3 py-1.5 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition-colors">+ Agregar</button>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `).join('');
+    }
+
+    function jumpToCategory(cat) {
+      catalogPage = 1;
+      state.category = cat;
+      state.search = '';
+      if (typeof searchInput !== 'undefined' && searchInput) searchInput.value = '';
+      if (typeof clearSearchBtn !== 'undefined' && clearSearchBtn) clearSearchBtn.classList.add('hidden');
+      renderFeatured();
+      renderCategoryShelves();
+      renderCatalog();
+      const target = document.getElementById('all-catalog-section');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function initPromoBannerCarousel() {
+      const shell = document.getElementById('promo-banner-shell');
+      const dotsEl = document.getElementById('promo-banner-dots');
+      if (!shell || !dotsEl) return;
+      const slides = [...shell.querySelectorAll('.promo-slide')];
+      if (!slides.length) return;
+      let idx = 0;
+      let timer = null;
+
+      dotsEl.innerHTML = slides.map((_, i) => `<button type="button" data-promo-dot="${i}" class="h-1.5 rounded-full transition-all ${i === 0 ? 'w-5 bg-brand-400' : 'w-1.5 bg-white/50 hover:bg-white/80'}" aria-label="Ir a sección ${i + 1}"></button>`).join('');
+      const dots = [...dotsEl.querySelectorAll('button')];
+
+      const go = (next) => {
+        idx = (next + slides.length) % slides.length;
+        slides.forEach((s, i) => s.classList.toggle('is-active', i === idx));
+        dots.forEach((d, i) => {
+          d.className = `h-1.5 rounded-full transition-all ${i === idx ? 'w-5 bg-brand-400' : 'w-1.5 bg-white/50 hover:bg-white/80'}`;
+        });
+      };
+
+      const start = () => {
+        if (timer) clearInterval(timer);
+        timer = setInterval(() => go(idx + 1), 5200);
+      };
+      const stop = () => { if (timer) { clearInterval(timer); timer = null; } };
+
+      shell.addEventListener('mouseenter', stop);
+      shell.addEventListener('mouseleave', start);
+      const prevBtn = document.getElementById('promo-prev-btn');
+      const nextBtn = document.getElementById('promo-next-btn');
+      if (prevBtn) prevBtn.addEventListener('click', (e) => { e.stopPropagation(); go(idx - 1); start(); });
+      if (nextBtn) nextBtn.addEventListener('click', (e) => { e.stopPropagation(); go(idx + 1); start(); });
+      dotsEl.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-promo-dot]');
+        if (b) { e.stopPropagation(); go(Number(b.getAttribute('data-promo-dot'))); start(); }
+      });
+      slides.forEach((s) => {
+        s.addEventListener('click', () => {
+          const cat = s.getAttribute('data-banner-cat');
+          if (cat) jumpToCategory(cat);
+        });
+      });
+      start();
+    }
+
+    function populateBulkVisOptions() {
+      const typeEl = document.getElementById('bulk-vis-type');
+      const valEl = document.getElementById('bulk-vis-value');
+      const hideBtn = document.getElementById('btn-bulk-hide');
+      const showBtn = document.getElementById('btn-bulk-show');
+      const sumEl = document.getElementById('bulk-vis-summary');
+      if (!typeEl || !valEl) return;
+
+      const mode = typeEl.value;
+      const prev = valEl.value;
+      const counts = new Map();
+      PARTS.forEach((p) => {
+        const key = (mode === 'supplier' ? (p.supplier || 'Sin proveedor') : (p.brand || 'Genérica')).trim();
+        const cur = counts.get(key) || { total: 0, hidden: 0 };
+        cur.total += 1;
+        if (p.hidden) cur.hidden += 1;
+        counts.set(key, cur);
+      });
+      const keys = [...counts.keys()].sort((a, b) => a.localeCompare(b, 'es'));
+      valEl.innerHTML = `<option value="">Selecciona ${mode === 'supplier' ? 'proveedor' : 'marca'}...</option>` +
+        keys.map((k) => {
+          const c = counts.get(k);
+          return `<option value="${esc(k)}">${esc(k)} (${c.total}${c.hidden ? ` · ${c.hidden} ocultas` : ''})</option>`;
+        }).join('');
+      if (prev && keys.includes(prev)) valEl.value = prev;
+
+      const sel = valEl.value;
+      const hasSel = Boolean(sel && counts.has(sel));
+      if (hideBtn) hideBtn.disabled = !hasSel;
+      if (showBtn) showBtn.disabled = !hasSel;
+      if (sumEl) {
+        if (hasSel) {
+          const c = counts.get(sel);
+          sumEl.textContent = `${sel}: ${c.total} piezas en total (${c.total - c.hidden} visibles · ${c.hidden} ocultas)`;
+        } else {
+          sumEl.textContent = 'Oculta o muestra todas las refacciones de una marca o proveedor en un clic';
+        }
+      }
+    }
+
+    async function applyBulkVisibility(targetHidden, btnEl) {
+      const typeEl = document.getElementById('bulk-vis-type');
+      const valEl = document.getElementById('bulk-vis-value');
+      if (!typeEl || !valEl || !valEl.value) return;
+
+      const mode = typeEl.value;
+      const val = valEl.value;
+
+      // Inline two-click confirmation (no confirm() dialogs!)
+      const origLabel = targetHidden ? 'Ocultar todas' : 'Mostrar todas';
+      if (btnEl.dataset.confirming !== '1') {
+        btnEl.dataset.confirming = '1';
+        btnEl.textContent = targetHidden ? '¿Seguro? Ocultar' : '¿Seguro? Mostrar';
+        setTimeout(() => {
+          if (btnEl.dataset.confirming === '1') {
+            btnEl.dataset.confirming = '0';
+            btnEl.innerHTML = `<i data-lucide="${targetHidden ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i> ${origLabel}`;
+            if (window.lucide) lucide.createIcons();
+          }
+        }, 4000);
+        return;
+      }
+      btnEl.dataset.confirming = '0';
+
+      const targets = PARTS.filter((p) => {
+        const key = (mode === 'supplier' ? (p.supplier || 'Sin proveedor') : (p.brand || 'Genérica')).trim();
+        return key === val && Boolean(p.hidden) !== targetHidden;
+      });
+      if (!targets.length) {
+        showToast(targetHidden ? 'Esas refacciones ya están ocultas' : 'Esas refacciones ya están visibles');
+        btnEl.innerHTML = `<i data-lucide="${targetHidden ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i> ${origLabel}`;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      targets.forEach((p) => { p.hidden = targetHidden; });
+      const uuids = targets.map((p) => p.id).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+      let dbErr = null;
+      if (sbClient && sbAdminUser && uuids.length) {
+        const BATCH = 400;
+        for (let i = 0; i < uuids.length; i += BATCH) {
+          const chunk = uuids.slice(i, i + BATCH);
+          const { error } = await sbClient.from('parts').update({ hidden: targetHidden }).in('id', chunk);
+          if (error) { dbErr = error; break; }
+        }
+      }
+      saveParts();
+      syncAll();
+      renderAdmin();
+      populateBulkVisOptions();
+      btnEl.innerHTML = `<i data-lucide="${targetHidden ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i> ${origLabel}`;
+      if (window.lucide) lucide.createIcons();
+      if (dbErr) {
+        showToast('Error al actualizar algunas piezas en Supabase: ' + (dbErr.message || ''));
+      } else {
+        showToast(`${targets.length} refacciones de ${val} ${targetHidden ? 'ocultadas' : 'visibles'} en tienda`);
+      }
+    }
+
     function syncAll() {
       renderFeatured();
+      renderCategoryShelves();
       renderCatalog();
       renderCart();
       const admView = document.getElementById('admin-view');
@@ -3064,6 +3500,7 @@
       state.search = e.target.value;
       clearSearchBtn.classList.toggle('hidden', state.search.length === 0);
       renderFeatured();
+      renderCategoryShelves();
       renderCatalog();
     });
 
@@ -6469,6 +6906,22 @@
       if (sbAdminUser) loadAdminDataFromSupabase();
       else loadPublicCatalogFromSupabase();
     });
+    document.addEventListener('click', (e) => {
+      const shelfBtn = e.target.closest('.shelf-view-all-btn');
+      if (shelfBtn) {
+        const cat = shelfBtn.getAttribute('data-shelf-cat');
+        if (cat) jumpToCategory(cat);
+      }
+    });
+    const bulkTypeEl = document.getElementById('bulk-vis-type');
+    const bulkValEl = document.getElementById('bulk-vis-value');
+    const bulkHideBtn = document.getElementById('btn-bulk-hide');
+    const bulkShowBtn = document.getElementById('btn-bulk-show');
+    if (bulkTypeEl) bulkTypeEl.addEventListener('change', () => { if (bulkValEl) bulkValEl.value = ''; populateBulkVisOptions(); });
+    if (bulkValEl) bulkValEl.addEventListener('change', populateBulkVisOptions);
+    if (bulkHideBtn) bulkHideBtn.addEventListener('click', () => applyBulkVisibility(true, bulkHideBtn));
+    if (bulkShowBtn) bulkShowBtn.addEventListener('click', () => applyBulkVisibility(false, bulkShowBtn));
+    initPromoBannerCarousel();
   </script>
 </body>
 </html>

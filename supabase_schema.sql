@@ -38,6 +38,7 @@ create table if not exists public.parts (
   image_url text default '',
   description text default '',
   featured boolean not null default false,
+  hidden boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -164,8 +165,10 @@ select
   image_url,
   description,
   featured,
+  hidden,
   created_at
-from public.parts;
+from public.parts
+where coalesce(hidden, false) = false;
 
 grant select on public.public_parts to anon, authenticated;
 
