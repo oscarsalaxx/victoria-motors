@@ -461,7 +461,7 @@
       transform-origin: center bottom;
     }
     .vm-wheel {
-      animation: vmWheelSpin 0.65s linear infinite;
+      animation: vmWheelSpin 0.48s linear infinite;
       transform-box: fill-box;
       transform-origin: center;
     }
@@ -2342,29 +2342,44 @@
       const textCls = compact ? 'text-xs font-medium text-slatex-500' : 'text-xs sm:text-sm font-medium text-slatex-500';
       return `
         <div class="vm-car-loader ${compact ? 'vm-car-loader--compact' : ''}" role="status" aria-live="polite">
-          <svg width="${w}" height="${h}" viewBox="0 0 120 60" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <line class="vm-speed-line" x1="4" y1="22" x2="18" y2="22" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round"/>
-            <line class="vm-speed-line vm-speed-line--2" x1="8" y1="30" x2="21" y2="30" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round"/>
+          <svg width="${w}" height="${h}" viewBox="0 0 132 58" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <line class="vm-speed-line" x1="3" y1="22" x2="17" y2="22" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round"/>
+            <line class="vm-speed-line vm-speed-line--2" x1="7" y1="30" x2="21" y2="30" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round"/>
             <g class="vm-car-body">
-              <path d="M24 38H20C18.3 38 17 36.7 17 35V31.5C17 29.8 18.2 28.4 19.9 28.1L29 26.5L39 17.5C40.7 16 42.9 15.2 45.2 15.2H71C73.6 15.2 76.1 16.2 77.9 18L86.5 26.2L99.5 28.5C101.5 28.9 103 30.6 103 32.7V35C103 36.7 101.7 38 100 38H96" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M47 38H73" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round"/>
-              <path d="M35.5 26.5L43 19.7C43.7 19.1 44.6 18.7 45.6 18.7H58.5V26.5H35.5Z" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.8" stroke-linejoin="round"/>
-              <path d="M62.5 18.7H70.3C71.6 18.7 72.8 19.2 73.7 20.1L80.3 26.5H62.5V18.7Z" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.8" stroke-linejoin="round"/>
-              <path d="M97.5 31.5H102" stroke="#8b5cf6" stroke-width="2.2" stroke-linecap="round"/>
+              <!-- Rear wing / spoiler -->
+              <path d="M18 22L13 17H24L27 22" stroke="#6d28d9" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Low-slung sports coupe body -->
+              <path d="M27 38H20C18 38 16.5 36.5 16.5 34.5V30.5C16.5 28.7 17.7 27 19.6 26.2L26 23.5L39 16.8C41.8 15.3 45.2 14.5 48.8 14.5H68.5C72.5 14.5 76.4 15.8 79.5 18.2L89.5 25.5L108.5 28.2C112 28.7 114.5 31.3 114.5 34.4C114.5 36.4 112.9 38 110.8 38H105" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Lower skirt between wheels -->
+              <path d="M47.5 38H84.5" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round"/>
+              <!-- Sculpted windows -->
+              <path d="M35 24.5L44.5 18.8C46 18 47.6 17.6 49.4 17.6H62.5V24.5H35Z" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M66.2 17.6H68.8C71.5 17.6 74.1 18.5 76.2 20.1L82.5 24.5H66.2V17.6Z" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.7" stroke-linejoin="round"/>
+              <!-- Subtle side air intake / character line -->
+              <path d="M51 31.5H77" stroke="#c4b5fd" stroke-width="1.6" stroke-linecap="round"/>
+              <!-- Headlight & taillight accents -->
+              <path d="M107.5 31.2L113.2 32" stroke="#8b5cf6" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M18.2 30.2H22" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round"/>
             </g>
+            <!-- Rear wheel -->
             <g class="vm-wheel">
-              <circle cx="35.5" cy="39" r="8.2" fill="#ffffff" stroke="#4c1d95" stroke-width="2.4"/>
-              <circle cx="35.5" cy="39" r="2.2" fill="#6d28d9"/>
-              <line x1="35.5" y1="31.5" x2="35.5" y2="46.5" stroke="#8b5cf6" stroke-width="1.4" stroke-linecap="round"/>
-              <line x1="28" y1="39" x2="43" y2="39" stroke="#8b5cf6" stroke-width="1.4" stroke-linecap="round"/>
+              <circle cx="37" cy="38.5" r="8.8" fill="#ffffff" stroke="#4c1d95" stroke-width="2.4"/>
+              <circle cx="37" cy="38.5" r="5.3" stroke="#a78bfa" stroke-width="1.2"/>
+              <circle cx="37" cy="38.5" r="2.1" fill="#6d28d9"/>
+              <line x1="37" y1="30.2" x2="37" y2="46.8" stroke="#7c3aed" stroke-width="1.4" stroke-linecap="round"/>
+              <line x1="28.7" y1="38.5" x2="45.3" y2="38.5" stroke="#7c3aed" stroke-width="1.4" stroke-linecap="round"/>
+              <line x1="31.2" y1="32.7" x2="42.8" y2="44.3" stroke="#7c3aed" stroke-width="1.2" stroke-linecap="round"/>
             </g>
+            <!-- Front wheel -->
             <g class="vm-wheel">
-              <circle cx="84.5" cy="39" r="8.2" fill="#ffffff" stroke="#4c1d95" stroke-width="2.4"/>
-              <circle cx="84.5" cy="39" r="2.2" fill="#6d28d9"/>
-              <line x1="84.5" y1="31.5" x2="84.5" y2="46.5" stroke="#8b5cf6" stroke-width="1.4" stroke-linecap="round"/>
-              <line x1="77" y1="39" x2="92" y2="39" stroke="#8b5cf6" stroke-width="1.4" stroke-linecap="round"/>
+              <circle cx="94.5" cy="38.5" r="8.8" fill="#ffffff" stroke="#4c1d95" stroke-width="2.4"/>
+              <circle cx="94.5" cy="38.5" r="5.3" stroke="#a78bfa" stroke-width="1.2"/>
+              <circle cx="94.5" cy="38.5" r="2.1" fill="#6d28d9"/>
+              <line x1="94.5" y1="30.2" x2="94.5" y2="46.8" stroke="#7c3aed" stroke-width="1.4" stroke-linecap="round"/>
+              <line x1="86.2" y1="38.5" x2="102.8" y2="38.5" stroke="#7c3aed" stroke-width="1.4" stroke-linecap="round"/>
+              <line x1="88.7" y1="32.7" x2="100.3" y2="44.3" stroke="#7c3aed" stroke-width="1.2" stroke-linecap="round"/>
             </g>
-            <line class="vm-road-line" x1="8" y1="51.5" x2="112" y2="51.5" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round" stroke-dasharray="10 8"/>
+            <line class="vm-road-line" x1="8" y1="51" x2="124" y2="51" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round" stroke-dasharray="10 8"/>
           </svg>
           <p class="${textCls}">${label}</p>
         </div>
@@ -2556,6 +2571,7 @@
       const q = state.search.trim().toLowerCase();
       const { make, model, year, engine } = state.vehicle;
       let list = PARTS.filter((p) => {
+        if (p.hidden) return false;
         if (state.category !== 'Todas' && p.category !== state.category) return false;
         if (make || model || year || engine) {
           const matchesVeh = (p.vehicles || []).some((v) => {
@@ -2604,7 +2620,7 @@
         section.classList.add('hidden');
         return;
       }
-      const featured = PARTS.filter((p) => p.featured).slice(0, 3);
+      const featured = PARTS.filter((p) => p.featured && !p.hidden).slice(0, 3);
       if (featured.length === 0) {
         section.classList.add('hidden');
         return;
@@ -3613,7 +3629,7 @@
 
       let items = entries.map(([id, qty]) => {
         const p = PARTS.find((item) => item.id === id);
-        return p ? { id: p.id, partNumber: p.partNumber, name: p.name, qty, price: Number(p.price), image: p.image || './assets/part_oil_filter.jpg' } : null;
+        return p ? { id: p.id, partNumber: p.partNumber, name: p.name, qty, price: Number(p.price), image: p.image || DEFAULT_PLACEHOLDER_IMG } : null;
       }).filter(Boolean);
 
       let subtotal = items.reduce((s, it) => s + it.price * it.qty, 0);
@@ -4447,14 +4463,14 @@
         const bc = p.barcode || 'Sin código';
 
         return `
-          <tr class="hover:bg-white/60 transition-colors">
+          <tr class="hover:bg-white/60 transition-colors ${p.hidden ? 'opacity-60 bg-slatex-50/70' : ''}">
             <td class="py-3.5 px-5">
               <div class="flex items-center gap-3">
                 <div class="relative w-12 h-10 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/80 shrink-0 overflow-hidden">
                   <img src="${esc(p.image)}" alt="${esc(p.name)}" class="absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
                 </div>
                 <div class="min-w-0">
-                  <p class="font-bold text-slatex-900 text-xs sm:text-sm truncate max-w-[210px]">${p.name}</p>
+                  <div class="flex items-center gap-1.5"><p class="font-bold text-slatex-900 text-xs sm:text-sm truncate max-w-[185px]">${p.name}</p>${p.hidden ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-slatex-200 text-slatex-600 shrink-0">Oculta</span>' : ''}</div>
                   <p class="text-[11px] text-slatex-500">${p.brand} · <span class="text-brand-700 font-semibold">${p.supplier || 'Sin proveedor'}</span></p>
                 </div>
               </div>
@@ -4485,6 +4501,9 @@
               </button>
             </td>
             <td class="py-3.5 px-5 text-right whitespace-nowrap">
+              <button type="button" data-admin-vis="${p.id}" class="admin-vis-btn p-2 rounded-full ${p.hidden ? 'text-amber-600 bg-amber-50 hover:bg-amber-100' : 'text-slatex-600 hover:text-brand-700 hover:bg-brand-50'} transition-colors" title="${p.hidden ? 'Mostrar en tienda' : 'Ocultar de la tienda'}">
+                <i data-lucide="${p.hidden ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>
+              </button>
               <button type="button" data-admin-history="${p.id}" class="admin-history-btn p-2 rounded-full text-slatex-600 hover:text-brand-700 hover:bg-brand-50 transition-colors" title="Historial de precios">
                 <i data-lucide="history" class="w-4 h-4"></i>
               </button>
@@ -4990,7 +5009,7 @@
           } else if (savedPartId) {
             PARTS.unshift({
               id: savedPartId,
-              image: finalImageUrl || './assets/part_oil_filter.jpg',
+              image: finalImageUrl || DEFAULT_PLACEHOLDER_IMG,
               partNumber,
               oemCodes: oemCodes.length ? oemCodes : [partNumber],
               name,
@@ -5362,6 +5381,26 @@
         openBarcodeModal(bcBtn.getAttribute('data-admin-barcode'));
         return;
       }
+      const visBtn = e.target.closest('.admin-vis-btn');
+      if (visBtn) {
+        const id = visBtn.getAttribute('data-admin-vis');
+        const p = PARTS.find((item) => item.id === id);
+        if (p) {
+          p.hidden = !p.hidden;
+          if (sbClient && sbAdminUser && /^[0-9a-f-]{36}$/i.test(p.id)) {
+            sbClient.from('parts').update({ hidden: p.hidden }).eq('id', p.id).then(({ error }) => {
+              if (error) {
+                showToast('Ejecuta ocultar_refacciones.sql en Supabase para guardar visibilidad');
+              }
+            });
+          }
+          saveParts();
+          syncAll();
+          renderAdmin();
+          showToast(p.hidden ? 'Refacción oculta en la tienda' : 'Refacción visible en la tienda');
+        }
+        return;
+      }
       const histBtn = e.target.closest('.admin-history-btn');
       if (histBtn) {
         openHistoryModal(histBtn.getAttribute('data-admin-history'));
@@ -5591,7 +5630,7 @@
             id: r.id, partNumber: r.part_number, oemCodes: r.oem_codes || [], name: r.name, brand: r.brand,
             category: r.category, price: Number(r.price), costPrice: 0, supplier: '', barcode: '', priceHistory: [],
             image: r.image_url || DEFAULT_PLACEHOLDER_IMG, description: r.description || '',
-            available: true, featured: Boolean(r.featured), vehicles: vehByPart[r.id] || [],
+            available: true, featured: Boolean(r.featured), hidden: Boolean(r.hidden), vehicles: vehByPart[r.id] || [],
             compatibility: (vehByPart[r.id] || []).map(formatVehicleCompatibility).filter(Boolean)
           }));
           isCatalogLoading = false;
@@ -5677,7 +5716,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           ${items.map((it) => {
             const matched = PARTS.find((p) => p.id === it.id || (it.partNumber && p.partNumber === it.partNumber));
-            const thumb = it.image || (matched && matched.image) || './assets/part_oil_filter.jpg';
+            const thumb = ((it.image && !String(it.image).includes('part_oil_filter.jpg')) ? it.image : '') || (matched && matched.image) || DEFAULT_PLACEHOLDER_IMG;
             const sub = Number(it.price || 0) * Number(it.qty || 1);
             return `
               <div class="flex items-center gap-2.5 bg-white/90 rounded-2xl p-2 border border-slatex-200/70">
@@ -5938,6 +5977,7 @@
             description: r.description || '',
             available: true,
             featured: Boolean(r.featured),
+            hidden: Boolean(r.hidden),
             vehicles: vehByPart[r.id] || [],
             compatibility: (vehByPart[r.id] || []).map(formatVehicleCompatibility).filter(Boolean)
           }));
