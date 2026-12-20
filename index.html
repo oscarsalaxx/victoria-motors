@@ -2944,6 +2944,67 @@
     }
 
 
+    const DEFAULT_FALLBACK_YEARS = Array.from({ length: 2026 - 1980 + 1 }, (_, i) => String(2026 - i));
+    const CATALOG_PAGE_SIZE = 30;
+    const ADMIN_PAGE_SIZE = 50;
+    let catalogPage = 1;
+    let adminPage = 1;
+
+    function renderPaginationBar(container, currentPage, totalItems, pageSize, onPageChange) {
+      if (!container) return;
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+      if (totalItems <= pageSize) {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+      }
+      const start = (currentPage - 1) * pageSize + 1;
+      const end = Math.min(totalItems, currentPage * pageSize);
+
+      const pages = [];
+      const addPage = (p) => { if (!pages.includes(p)) pages.push(p); };
+      addPage(1);
+      for (let p = Math.max(2, currentPage - 1); p <= Math.min(totalPages - 1, currentPage + 1); p++) {
+        addPage(p);
+      }
+      if (totalPages > 1) addPage(totalPages);
+      pages.sort((a, b) => a - b);
+
+      const btnItems = [];
+      for (let i = 0; i < pages.length; i++) {
+        const p = pages[i];
+        if (i > 0 && p - pages[i - 1] > 1) {
+          btnItems.push('<span class="px-1.5 text-xs text-slatex-400 select-none">…</span>');
+        }
+        const active = p === currentPage;
+        btnItems.push(
+          `<button type="button" data-page="${p}" class="pag-btn h-8 min-w-[2rem] px-2.5 rounded-full text-xs font-semibold transition-colors ${active ? 'bg-brand-600 text-white shadow-sm' : 'bg-white border border-slatex-200 text-slatex-700 hover:border-brand-300 hover:text-brand-700'}">${p}</button>`
+        );
+      }
+
+      container.classList.remove('hidden');
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5 bg-white/80 border border-slatex-200/80 rounded-2xl px-3.5 py-2.5">
+          <div class="text-[11px] sm:text-xs text-slatex-500">
+            Mostrando <strong class="text-slatex-800">${start.toLocaleString('es-MX')}–${end.toLocaleString('es-MX')}</strong> de <strong class="text-slatex-800">${totalItems.toLocaleString('es-MX')}</strong>
+          </div>
+          <div class="flex items-center gap-1 flex-wrap justify-center">
+            <button type="button" data-page="${Math.max(1, currentPage - 1)}" ${currentPage <= 1 ? 'disabled' : ''} class="pag-btn h-8 px-3 rounded-full text-xs font-semibold border border-slatex-200 bg-white text-slatex-700 hover:border-brand-300 hover:text-brand-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">← Anterior</button>
+            ${btnItems.join('')}
+            <button type="button" data-page="${Math.min(totalPages, currentPage + 1)}" ${currentPage >= totalPages ? 'disabled' : ''} class="pag-btn h-8 px-3 rounded-full text-xs font-semibold border border-slatex-200 bg-white text-slatex-700 hover:border-brand-300 hover:text-brand-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">Siguiente →</button>
+          </div>
+        </div>
+      `;
+
+      container.querySelectorAll('.pag-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = Number(btn.getAttribute('data-page'));
+          if (!target || target === currentPage || target < 1 || target > totalPages) return;
+          onPageChange(target);
+        });
+      });
+    }
+
     function renderCatalog() {
       const list = getFilteredParts();
       const grid = document.getElementById('catalog-grid');
