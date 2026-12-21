@@ -831,18 +831,6 @@
       </div>
     </section>
 
-    <!-- Featured Available Spotlight -->
-    <section id="featured-stock-section" class="space-y-4">
-      <div class="flex items-end justify-between gap-4">
-        <div>
-          <span class="text-[11px] font-bold uppercase tracking-widest text-brand-600">Envío a todo México</span>
-          <h3 class="text-lg sm:text-xl font-bold text-slatex-900 mt-0.5">Refacciones Destacadas</h3>
-        </div>
-      </div>
-
-      <div id="featured-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
-    </section>
-
     <!-- Carruseles de Marcas de Refacciones y Marcas de Autos (bucle infinito continuo) -->
     <section id="brands-carousel-section" class="space-y-3" aria-label="Marcas de refacciones y autos">
       <div class="brands-marquee-viewport brands-marquee-mask py-0.5">
@@ -1024,11 +1012,23 @@
     </section>
 
 
+    <!-- Featured Available Spotlight -->
+    <section id="featured-stock-section" class="space-y-4">
+      <div class="flex items-end justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-brand-600">Envío a todo México</span>
+          <h3 class="text-lg sm:text-xl font-bold text-slatex-900 mt-0.5">Refacciones Destacadas</h3>
+        </div>
+      </div>
+
+      <div id="featured-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+    </section>
+
     <!-- Dynamic Category Shelves (se alimentan de las categorías activas de Admin) -->
     <div id="category-shelves-section" class="space-y-9"></div>
 
     <!-- Catalog Section -->
-    <section id="all-catalog-section" class="space-y-5">
+    <section id="all-catalog-section" class="hidden space-y-5">
       <!-- Dedicated Category View Bar (solo visible al entrar a una sección / banner) -->
       <div id="category-view-bar" class="hidden flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/95 border border-slatex-200/80 rounded-2xl p-3 sm:p-4 shadow-sm">
         <div class="flex items-center gap-3 min-w-0">
@@ -3012,16 +3012,26 @@
       const summary = document.getElementById('results-summary');
       const resetBtn = document.getElementById('btn-reset-filters');
 
+      const allCatSec = document.getElementById('all-catalog-section');
       const { make, model, year, engine } = state.vehicle;
       const hasVehicle = Boolean(make || model || year || engine);
       const hasFilters = state.search.trim() !== '' || state.category !== 'Todas' || hasVehicle;
+      const showCatalog = hasFilters || Boolean(state.categoryView) || (isCatalogLoading && PARTS.length === 0);
       resetBtn.classList.toggle('hidden', !hasFilters);
+
+      const pagEl = document.getElementById('catalog-pagination');
+      if (allCatSec) allCatSec.classList.toggle('hidden', !showCatalog);
+      if (!showCatalog) {
+        if (grid) grid.innerHTML = '';
+        if (empty) empty.classList.add('hidden');
+        if (pagEl) { pagEl.classList.add('hidden'); pagEl.innerHTML = ''; }
+        return;
+      }
 
       const vehParts = [make, model, year, engine].filter(Boolean);
       const vehSuffix = vehParts.length ? ` para <strong class="text-brand-700">${vehParts.join(' ')}</strong>` : '';
       summary.innerHTML = `<strong class="text-slatex-800">${list.length}</strong> ${list.length === 1 ? 'refacción' : 'refacciones'}${vehSuffix}`;
 
-      const pagEl = document.getElementById('catalog-pagination');
       if (isCatalogLoading && PARTS.length === 0) {
         summary.innerHTML = '<span class="text-brand-700 font-semibold">Cargando catálogo...</span>';
         empty.classList.add('hidden');
