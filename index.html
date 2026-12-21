@@ -570,7 +570,36 @@
     @media (prefers-reduced-motion: reduce) {
       .promo-slide { transition: none; }
     }
-  </style>
+  
+    /* Light Violet Section Separator */
+    .vm-violet-divider {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      margin: 0.25rem 0;
+    }
+    .vm-violet-divider::before,
+    .vm-violet-divider::after {
+      content: '';
+      flex: 1;
+      height: 1.5px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, rgba(167, 139, 250, 0) 0%, rgba(167, 139, 250, 0.45) 50%, rgba(124, 58, 237, 0.55) 100%);
+    }
+    .vm-violet-divider::after {
+      background: linear-gradient(90deg, rgba(124, 58, 237, 0.55) 0%, rgba(167, 139, 250, 0.45) 50%, rgba(167, 139, 250, 0) 100%);
+    }
+    .vm-violet-divider-gem {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      transform: rotate(45deg);
+      background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%);
+      box-shadow: 0 0 10px rgba(124, 58, 237, 0.35);
+      flex-shrink: 0;
+    }
+</style>
 </head>
 <body class="min-h-screen flex flex-col text-slatex-800 antialiased overflow-x-hidden">
 
@@ -1046,12 +1075,33 @@
         </div>
       </div>
 
+      <!-- Category Panoramic Banner (solo visible en vista dedicada de categoría) -->
+      <div id="category-view-banner" class="hidden relative overflow-hidden rounded-2xl sm:rounded-3xl bg-slatex-950 border border-brand-500/30 shadow-lg aspect-[16/7] sm:aspect-[21/6]">
+        <img id="cat-view-banner-img" src="" alt="" class="w-full h-full object-cover object-right opacity-90" />
+        <div class="absolute inset-0 bg-gradient-to-r from-slatex-950/95 via-slatex-950/75 to-transparent"></div>
+        <div class="absolute inset-0 flex items-center px-5 sm:px-9">
+          <div class="max-w-md space-y-1.5 sm:space-y-2">
+            <div class="inline-flex items-center gap-2">
+              <img src="./assets/victoria_shield.png" alt="Victoria Motors" class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg shadow-sm" />
+              <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-brand-300">Victoria Motors</span>
+            </div>
+            <h2 id="cat-view-banner-title" class="text-xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">Categoría</h2>
+            <p id="cat-view-banner-sub" class="text-[11px] sm:text-sm text-slate-200/90 leading-snug">Refacciones seleccionadas para tu vehículo.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Violet Separator -->
+      <div id="cat-view-divider" class="hidden vm-violet-divider" aria-hidden="true">
+        <span class="vm-violet-divider-gem"></span>
+      </div>
+
       <!-- Integrated Catalog Header (No redundant category pills) -->
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-2 border-b border-slatex-200/70">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-widest text-brand-600">Catálogo completo</span>
+          <span id="catalog-header-kicker" class="text-[11px] font-bold uppercase tracking-widest text-brand-600">Catálogo completo</span>
           <div class="flex flex-wrap items-center gap-2.5 mt-0.5">
-            <h3 class="text-lg sm:text-xl font-bold text-slatex-900">Todas las Refacciones</h3>
+            <h3 id="catalog-header-title" class="text-lg sm:text-xl font-bold text-slatex-900">Todas las Refacciones</h3>
             <span id="results-summary" class="text-xs font-medium text-slatex-500 bg-white/80 px-2.5 py-0.5 rounded-full border border-slatex-200/80">12 refacciones</span>
           </div>
         </div>
@@ -2833,6 +2883,21 @@
       if (featuredAutoTimer) { clearInterval(featuredAutoTimer); featuredAutoTimer = null; }
     }
 
+    const CATEGORY_BANNERS = {
+      'Motor': { img: './assets/banners/banner_motor.jpg', sub: 'Empaques, válvulas, bombas, bandas y componentes internos de precisión.' },
+      'Suspensión': { img: './assets/banners/banner_suspension.jpg', sub: 'Amortiguadores, rótulas, horquillas, terminales y estabilidad para tu manejo.' },
+      'Frenos': { img: './assets/banners/banner_frenos.jpg', sub: 'Balatas, discos, tambores, cilindros y seguridad total en cada frenado.' },
+      'Eléctrico': { img: './assets/banners/banner_electrico.jpg', sub: 'Sensores, marchas, alternadores, relevadores y conectores confiables.' },
+      'Enfriamiento': { img: './assets/banners/banner_enfriamiento.jpg', sub: 'Termostatos, radiadores, bombas de agua, mangueras y control térmico.' },
+      'Encendido': { img: './assets/banners/banner_encendido.jpg', sub: 'Bujías, bobinas, cables, tapas y rotores para un arranque inmediato.' },
+      'Filtros': { img: './assets/banners/banner_filtros.jpg', sub: 'Filtros de aceite, aire, gasolina y cabina para proteger tu motor.' },
+      'Embrague': { img: './assets/banners/banner_embrague.jpg', sub: 'Kits de clutch, discos, prensas y collarines para cambios suaves.' },
+      'Accesorios': { img: './assets/banners/banner_accesorios.jpg', sub: 'Iluminación LED, plumas limpiaparabrisas y extras para tu vehículo.' },
+      'Aditivos y lubricantes': { img: './assets/banners/banner_aditivos.jpg', sub: 'Aceites sintéticos, anticongelantes, aditivos y líquidos de mantenimiento.' },
+      'Transmisión': { img: './assets/banners/banner_transmision.jpg', sub: 'Engranes, juntas homocinéticas, retenes y refacciones de tren motriz.' },
+      'Herramienta': { img: './assets/banners/banner_herramienta.jpg', sub: 'Matracas, dados, llaves y equipo confiable para taller y garage.' }
+    };
+
     function renderFeatured() {
       const section = document.getElementById('featured-stock-section');
       const grid = document.getElementById('featured-grid');
@@ -2851,6 +2916,22 @@
         const t = document.getElementById('cat-view-title');
         if (t && state.categoryView) t.textContent = state.categoryView;
       }
+      const catBanner = document.getElementById('category-view-banner');
+      const catDivider = document.getElementById('cat-view-divider');
+      if (catBanner) {
+        const meta = state.categoryView ? (CATEGORY_BANNERS[state.categoryView] || null) : null;
+        const showBanner = Boolean(state.categoryView && meta);
+        catBanner.classList.toggle('hidden', !showBanner);
+        if (showBanner) {
+          const bImg = document.getElementById('cat-view-banner-img');
+          const bTitle = document.getElementById('cat-view-banner-title');
+          const bSub = document.getElementById('cat-view-banner-sub');
+          if (bImg) { bImg.src = meta.img; bImg.alt = state.categoryView; }
+          if (bTitle) bTitle.textContent = state.categoryView;
+          if (bSub) bSub.textContent = meta.sub;
+        }
+      }
+      if (catDivider) catDivider.classList.toggle('hidden', !state.categoryView);
 
       stopFeaturedAuto();
       if (isFiltering) {
@@ -3017,7 +3098,18 @@
       const hasVehicle = Boolean(make || model || year || engine);
       const hasFilters = state.search.trim() !== '' || state.category !== 'Todas' || hasVehicle;
       const showCatalog = hasFilters || Boolean(state.categoryView) || (isCatalogLoading && PARTS.length === 0);
-      resetBtn.classList.toggle('hidden', !hasFilters);
+      resetBtn.classList.toggle('hidden', !hasFilters || Boolean(state.categoryView));
+      const hdrKicker = document.getElementById('catalog-header-kicker');
+      const hdrTitle = document.getElementById('catalog-header-title');
+      if (hdrKicker && hdrTitle) {
+        if (state.categoryView) {
+          hdrKicker.textContent = 'Refacciones en esta sección';
+          hdrTitle.textContent = state.categoryView;
+        } else {
+          hdrKicker.textContent = 'Catálogo completo';
+          hdrTitle.textContent = 'Todas las Refacciones';
+        }
+      }
 
       const pagEl = document.getElementById('catalog-pagination');
       if (allCatSec) allCatSec.classList.toggle('hidden', !showCatalog);
@@ -3381,7 +3473,7 @@
             }).join('')}
           </div>
         </section>
-      `).join('');
+      `).join('<div class="vm-violet-divider my-2" aria-hidden="true"><span class="vm-violet-divider-gem"></span></div>');
     }
 
     function openCategoryView(cat, pushHistory = true) {
@@ -3462,8 +3554,31 @@
         const b = e.target.closest('button[data-promo-dot]');
         if (b) { e.stopPropagation(); go(Number(b.getAttribute('data-promo-dot'))); start(); }
       });
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let didSwipe = false;
+      shell.addEventListener('touchstart', (e) => {
+        if (!e.touches || !e.touches.length) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        didSwipe = false;
+        stop();
+      }, { passive: true });
+      shell.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || !e.changedTouches.length) { start(); return; }
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+          didSwipe = true;
+          if (dx < 0) go(idx + 1);
+          else go(idx - 1);
+        }
+        start();
+      }, { passive: true });
+
       slides.forEach((s) => {
         s.addEventListener('click', () => {
+          if (didSwipe) { didSwipe = false; return; }
           const cat = s.getAttribute('data-banner-cat');
           if (cat) jumpToCategory(cat);
         });
