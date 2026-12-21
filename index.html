@@ -2808,8 +2808,13 @@
       };
     }
 
+    function normalizeSearchText(str) {
+      return String(str || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
     function getFilteredParts() {
-      const q = state.search.trim().toLowerCase();
+      const qRaw = state.search.trim();
+      const terms = qRaw ? normalizeSearchText(qRaw).split(/\s+/).filter(Boolean) : [];
       const { make, model, year, engine } = state.vehicle;
       let list = PARTS.filter((p) => {
         if (p.hidden) return false;
@@ -2824,16 +2829,25 @@
           });
           if (!matchesVeh) return false;
         }
-        if (!q) return true;
-        const haystack = [
+        if (!terms.length) return true;
+        const vehText = (p.vehicles || []).map((v) => [
+          v.make || '',
+          v.model || '',
+          Array.isArray(v.years) ? v.years.join(' ') : '',
+          Array.isArray(v.engines) ? v.engines.join(' ') : ''
+        ].join(' ')).join(' ');
+        const haystack = normalizeSearchText([
           p.partNumber,
-          ...p.oemCodes,
+          p.barcode || '',
+          ...(p.oemCodes || []),
           p.name,
           p.brand,
           p.category,
-          ...p.compatibility
-        ].join(' ').toLowerCase();
-        return haystack.includes(q);
+          p.description || '',
+          ...(p.compatibility || []),
+          vehText
+        ].join(' '));
+        return terms.every((t) => haystack.includes(t));
       });
 
       list.sort((a, b) => {
@@ -4332,6 +4346,23 @@
     if (headerBrandLink) {
       headerBrandLink.addEventListener('click', () => {
         if (typeof setView === 'function') setView('client');
+        if (state.categoryView || state.category !== 'Todas' || state.search) {
+          state.categoryView = null;
+          state.category = 'Todas';
+          state.search = '';
+          catalogPage = 1;
+          const catSearch = document.getElementById('cat-view-search');
+          if (catSearch) catSearch.value = '';
+          if (typeof searchInput !== 'undefined' && searchInput) searchInput.value = '';
+          if (typeof clearSearchBtn !== 'undefined' && clearSearchBtn) clearSearchBtn.classList.add('hidden');
+          if (window.history && window.history.replaceState) {
+            try { window.history.replaceState({}, '', window.location.pathname + window.location.search); } catch (_) {}
+          }
+          renderFeatured();
+          renderCategoryShelves();
+          renderCatalog();
+          lucide.createIcons();
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     }
@@ -5110,9 +5141,12 @@
           <tr class="hover:bg-white/60 transition-colors ${p.hidden ? 'opacity-60 bg-slatex-50/70' : ''}">
             <td class="py-3.5 px-5">
               <div class="flex items-center gap-3">
-                <div class="relative w-12 h-10 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/80 shrink-0 overflow-hidden">
+                <button type="button" data-admin-quick-photo="${p.id}" class="admin-quick-photo-btn group/ph relative w-12 h-10 rounded-xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 border border-slatex-200/80 hover:border-brand-400 shrink-0 overflow-hidden transition-colors" title="Cambiar foto rápido">
                   <img src="${esc(p.image)}" alt="${esc(p.name)}" class="absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-lg" />
-                </div>
+                  <span class="absolute inset-0 bg-slatex-950/55 text-white flex items-center justify-center opacity-0 group-hover/ph:opacity-100 transition-opacity">
+                    <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                  </span>
+                </button>
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5"><p class="font-bold text-slatex-900 text-xs sm:text-sm truncate max-w-[185px]">${p.name}</p>${p.hidden ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-slatex-200 text-slatex-600 shrink-0">Oculta</span>' : ''}</div>
                   <p class="text-[11px] text-slatex-500">${p.brand} · <span class="text-brand-700 font-semibold">${p.supplier || 'Sin proveedor'}</span></p>
@@ -5145,6 +5179,9 @@
               </button>
             </td>
             <td class="py-3.5 px-5 text-right whitespace-nowrap">
+              <button type="button" data-admin-quick-photo="${p.id}" class="admin-quick-photo-btn p-2 rounded-full text-slatex-600 hover:text-brand-700 hover:bg-brand-50 transition-colors" title="Cambiar foto rápido">
+                <i data-lucide="image-plus" class="w-4 h-4"></i>
+              </button>
               <button type="button" data-admin-vis="${p.id}" class="admin-vis-btn p-2 rounded-full ${p.hidden ? 'text-amber-600 bg-amber-50 hover:bg-amber-100' : 'text-slatex-600 hover:text-brand-700 hover:bg-brand-50'} transition-colors" title="${p.hidden ? 'Mostrar en tienda' : 'Ocultar de la tienda'}">
                 <i data-lucide="${p.hidden ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>
               </button>
@@ -6029,7 +6066,85 @@
     });
 
     // Admin table actions (Featured, History, Barcode, Edit, Delete)
+    let quickPhotoTargetId = null;
+    const quickPhotoInput = document.getElementById('admin-quick-photo-input');
+
+    async function compressImageForUpload(file, maxDim = 1000, quality = 0.82) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const objUrl = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(objUrl);
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) { height = Math.round(height * (maxDim / width)); width = maxDim; }
+            else { width = Math.round(width * (maxDim / height)); height = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, width, height);
+          ctx.drawImage(img, 0, 0, width, height);
+          canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', quality);
+        };
+        img.onerror = () => { URL.revokeObjectURL(objUrl); resolve(file); };
+        img.src = objUrl;
+      });
+    }
+
+    if (quickPhotoInput) {
+      quickPhotoInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        const targetId = quickPhotoTargetId;
+        quickPhotoInput.value = '';
+        quickPhotoTargetId = null;
+        if (!file || !targetId) return;
+        const p = PARTS.find((item) => item.id === targetId);
+        if (!p) return;
+
+        showToast(`Subiendo foto para ${p.partNumber}...`);
+        try {
+          const blob = await compressImageForUpload(file, 1000, 0.82);
+          let finalUrl = '';
+          if (sbClient && sbAdminUser && /^[0-9a-f-]{36}$/i.test(p.id)) {
+            const safeNum = (p.partNumber || 'pieza').replace(/[^a-zA-Z0-9_-]/g, '');
+            const filePath = `quick_${Date.now()}_${safeNum}.jpg`;
+            const { error: upErr } = await sbClient.storage.from('parts-images').upload(filePath, blob, { upsert: true, contentType: 'image/jpeg' });
+            if (upErr) throw upErr;
+            const { data: pubUrl } = sbClient.storage.from('parts-images').getPublicUrl(filePath);
+            finalUrl = (pubUrl && pubUrl.publicUrl) ? pubUrl.publicUrl : '';
+            if (!finalUrl) throw new Error('No se obtuvo URL pública de la imagen');
+            const { error: dbErr } = await sbClient.from('parts').update({ image_url: finalUrl }).eq('id', p.id);
+            if (dbErr) throw dbErr;
+          } else {
+            finalUrl = await new Promise((res) => {
+              const fr = new FileReader();
+              fr.onload = () => res(fr.result);
+              fr.readAsDataURL(blob);
+            });
+          }
+          p.image = finalUrl;
+          saveParts();
+          renderAdmin();
+          syncAll();
+          showToast(`Foto actualizada: ${p.partNumber}`);
+        } catch (err) {
+          console.error(err);
+          showToast(`Error al subir foto: ${err.message || err}`);
+        }
+      });
+    }
+
     document.getElementById('admin-table-body').addEventListener('click', (e) => {
+      const qPhotoBtn = e.target.closest('.admin-quick-photo-btn');
+      if (qPhotoBtn) {
+        if (!quickPhotoInput) return;
+        quickPhotoTargetId = qPhotoBtn.getAttribute('data-admin-quick-photo');
+        quickPhotoInput.click();
+        return;
+      }
       const bcBtn = e.target.closest('.admin-barcode-btn');
       if (bcBtn) {
         openBarcodeModal(bcBtn.getAttribute('data-admin-barcode'));
@@ -7157,6 +7272,13 @@
       }
     });
     initPromoBannerCarousel();
+    (function restoreCategoryFromHash() {
+      if (window.location.hash && window.location.hash.startsWith('#categoria=')) {
+        const cat = decodeURIComponent(window.location.hash.replace('#categoria=', ''));
+        if (cat) openCategoryView(cat, false);
+      }
+    })();
   </script>
+  <input id="admin-quick-photo-input" type="file" accept="image/*" class="hidden" />
 </body>
 </html>
