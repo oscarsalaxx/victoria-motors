@@ -570,35 +570,6 @@
     @media (prefers-reduced-motion: reduce) {
       .promo-slide { transition: none; }
     }
-  
-    /* Light Violet Section Separator */
-    .vm-violet-divider {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      width: 100%;
-      margin: 0.25rem 0;
-    }
-    .vm-violet-divider::before,
-    .vm-violet-divider::after {
-      content: '';
-      flex: 1;
-      height: 1.5px;
-      border-radius: 9999px;
-      background: linear-gradient(90deg, rgba(167, 139, 250, 0) 0%, rgba(167, 139, 250, 0.45) 50%, rgba(124, 58, 237, 0.55) 100%);
-    }
-    .vm-violet-divider::after {
-      background: linear-gradient(90deg, rgba(124, 58, 237, 0.55) 0%, rgba(167, 139, 250, 0.45) 50%, rgba(167, 139, 250, 0) 100%);
-    }
-    .vm-violet-divider-gem {
-      width: 8px;
-      height: 8px;
-      border-radius: 2px;
-      transform: rotate(45deg);
-      background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 100%);
-      box-shadow: 0 0 10px rgba(124, 58, 237, 0.35);
-      flex-shrink: 0;
-    }
 </style>
 </head>
 <body class="min-h-screen flex flex-col text-slatex-800 antialiased overflow-x-hidden">
@@ -1075,25 +1046,18 @@
         </div>
       </div>
 
-      <!-- Category Panoramic Banner (solo visible en vista dedicada de categoría) -->
-      <div id="category-view-banner" class="hidden relative overflow-hidden rounded-2xl sm:rounded-3xl bg-slatex-950 border border-brand-500/30 shadow-lg aspect-[16/7] sm:aspect-[21/6]">
-        <img id="cat-view-banner-img" src="" alt="" class="w-full h-full object-cover object-right opacity-90" />
-        <div class="absolute inset-0 bg-gradient-to-r from-slatex-950/95 via-slatex-950/75 to-transparent"></div>
-        <div class="absolute inset-0 flex items-center px-5 sm:px-9">
-          <div class="max-w-md space-y-1.5 sm:space-y-2">
-            <div class="inline-flex items-center gap-2">
-              <img src="./assets/victoria_shield.png" alt="Victoria Motors" class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg shadow-sm" />
-              <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-brand-300">Victoria Motors</span>
-            </div>
-            <h2 id="cat-view-banner-title" class="text-xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">Categoría</h2>
-            <p id="cat-view-banner-sub" class="text-[11px] sm:text-sm text-slate-200/90 leading-snug">Refacciones seleccionadas para tu vehículo.</p>
+      <!-- Category Panoramic Banner (mismo estilo, tamaño y tono morado que los banners principales) -->
+      <div id="category-view-banner" class="hidden promo-banner-shell">
+        <img id="cat-view-banner-img" src="" alt="" class="promo-bg" />
+        <div class="promo-slide-scrim"></div>
+        <div class="relative z-10 h-full flex flex-col justify-center px-6 sm:px-10 lg:px-14 max-w-xl">
+          <div class="inline-flex items-center gap-2 mb-2.5">
+            <img src="./assets/victoria_shield.png" alt="Victoria Motors" class="w-6 h-6 object-contain" />
+            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-brand-300">Victoria Motors · Sección</span>
           </div>
+          <h2 id="cat-view-banner-title" class="text-2xl sm:text-4xl font-black tracking-tight text-white leading-none">Categoría</h2>
+          <p id="cat-view-banner-sub" class="mt-2 text-xs sm:text-sm text-slate-200/90 max-w-md">Refacciones seleccionadas para tu vehículo.</p>
         </div>
-      </div>
-
-      <!-- Subtle Violet Separator -->
-      <div id="cat-view-divider" class="hidden vm-violet-divider" aria-hidden="true">
-        <span class="vm-violet-divider-gem"></span>
       </div>
 
       <!-- Integrated Catalog Header (No redundant category pills) -->
@@ -1469,6 +1433,14 @@
           <div class="relative">
             <select id="admin-cat-filter" class="appearance-none h-10 text-xs font-semibold bg-white/90 border border-slatex-200/90 rounded-full pl-4 pr-9 text-slatex-700 focus:outline-none focus:border-brand-500 cursor-pointer">
               <option value="Todas">Todas las categorías</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slatex-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+          <div class="relative">
+            <select id="admin-photo-filter" class="appearance-none h-10 text-xs font-semibold bg-white/90 border border-slatex-200/90 rounded-full pl-4 pr-9 text-slatex-700 focus:outline-none focus:border-brand-500 cursor-pointer">
+              <option value="all">Foto: Todas</option>
+              <option value="with">Con foto</option>
+              <option value="without">Sin foto</option>
             </select>
             <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slatex-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           </div>
@@ -2917,7 +2889,6 @@
         if (t && state.categoryView) t.textContent = state.categoryView;
       }
       const catBanner = document.getElementById('category-view-banner');
-      const catDivider = document.getElementById('cat-view-divider');
       if (catBanner) {
         const meta = state.categoryView ? (CATEGORY_BANNERS[state.categoryView] || null) : null;
         const showBanner = Boolean(state.categoryView && meta);
@@ -2931,7 +2902,6 @@
           if (bSub) bSub.textContent = meta.sub;
         }
       }
-      if (catDivider) catDivider.classList.toggle('hidden', !state.categoryView);
 
       stopFeaturedAuto();
       if (isFiltering) {
@@ -3473,10 +3443,15 @@
             }).join('')}
           </div>
         </section>
-      `).join('<div class="vm-violet-divider my-2" aria-hidden="true"><span class="vm-violet-divider-gem"></span></div>');
+      `).join('');
     }
 
+    let lastHomeScrollY = 0;
+
     function openCategoryView(cat, pushHistory = true) {
+      if (!state.categoryView) {
+        lastHomeScrollY = window.scrollY || window.pageYOffset || 0;
+      }
       catalogPage = 1;
       state.categoryView = cat;
       state.category = cat;
@@ -3511,7 +3486,10 @@
       renderCategoryShelves();
       renderCatalog();
       lucide.createIcons();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const targetY = lastHomeScrollY;
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: targetY, behavior: 'auto' });
+      });
     }
 
     function jumpToCategory(cat) {
@@ -4554,6 +4532,14 @@
     // --- Admin Panel Logic (Proveedores, Costo/Venta Historial & Código de Barras) ---
     let adminSearch = '';
     let adminCat = 'Todas';
+    let adminPhotoFilter = 'all';
+
+    function hasPartRealPhoto(p) {
+      if (!p) return false;
+      const img = String(p.image || '').trim();
+      if (!img || img === DEFAULT_PLACEHOLDER_IMG || img.includes('part_oil_filter.jpg')) return false;
+      return true;
+    }
     let adminSupplierFilter = 'Todos';
     let pendingDeleteId = null;
     let formSelectedImage = PRESET_IMAGES[0].src;
@@ -5060,9 +5046,23 @@
       document.getElementById('admin-stat-makes').textContent = makesCount;
 
       const q = adminSearch.trim().toLowerCase();
+      const photoSelEl = document.getElementById('admin-photo-filter');
+      if (photoSelEl && PARTS.length > 0) {
+        const withCount = PARTS.filter(hasPartRealPhoto).length;
+        const withoutCount = PARTS.length - withCount;
+        const optAll = photoSelEl.querySelector('option[value="all"]');
+        const optWith = photoSelEl.querySelector('option[value="with"]');
+        const optWithout = photoSelEl.querySelector('option[value="without"]');
+        if (optAll) optAll.textContent = `Foto: Todas (${PARTS.length.toLocaleString('es-MX')})`;
+        if (optWith) optWith.textContent = `Con foto (${withCount.toLocaleString('es-MX')})`;
+        if (optWithout) optWithout.textContent = `Sin foto (${withoutCount.toLocaleString('es-MX')})`;
+      }
+
       const filtered = PARTS.filter((p) => {
         if (adminCat !== 'Todas' && p.category !== adminCat) return false;
         if (adminSupplierFilter !== 'Todos' && p.supplier !== adminSupplierFilter) return false;
+        if (adminPhotoFilter === 'with' && !hasPartRealPhoto(p)) return false;
+        if (adminPhotoFilter === 'without' && hasPartRealPhoto(p)) return false;
         if (!q) return true;
         return [p.partNumber, p.barcode || '', p.supplier || '', p.name, p.brand, p.category, ...(p.oemCodes || [])].join(' ').toLowerCase().includes(q);
       });
@@ -5176,9 +5176,19 @@
     });
 
     adminCatFilterEl.addEventListener('change', (e) => {
+      adminPage = 1;
       adminCat = e.target.value;
       renderAdmin();
     });
+
+    const adminPhotoFilterEl = document.getElementById('admin-photo-filter');
+    if (adminPhotoFilterEl) {
+      adminPhotoFilterEl.addEventListener('change', (e) => {
+        adminPage = 1;
+        adminPhotoFilter = e.target.value;
+        renderAdmin();
+      });
+    }
 
 
 
