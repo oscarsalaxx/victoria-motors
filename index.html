@@ -354,6 +354,28 @@
         linear-gradient(180deg, rgba(100, 116, 139, 0.06) 0%, rgba(255, 255, 255, 0) 45%, rgba(51, 65, 85, 0.16) 100%);
     }
 
+    /* Bloqueo de scroll de fondo cuando hay una ventana flotante abierta */
+    body.vm-modal-open {
+      overflow: hidden !important;
+      overscroll-behavior: none;
+    }
+
+    /* Animación suave al deslizar o cambiar imágenes de refacción */
+    @keyframes vmGalleryInNext {
+      0% { opacity: 0; transform: translateX(26px) scale(0.985); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes vmGalleryInPrev {
+      0% { opacity: 0; transform: translateX(-26px) scale(0.985); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    .gallery-slide-img.gallery-anim-next {
+      animation: vmGalleryInNext 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .gallery-slide-img.gallery-anim-prev {
+      animation: vmGalleryInPrev 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
     /* KEM / Select2-style Searchable Dropdown Combobox */
     .ss-trigger {
       display: flex;
@@ -1353,6 +1375,36 @@
             </div>
           </form>
         </div>
+
+      <!-- Visibilidad por lote (Marca / Proveedor) -->
+      <div class="liquid-glass-light rounded-3xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <i data-lucide="eye-off" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slatex-900">Visibilidad por lote</p>
+            <p id="bulk-vis-summary" class="text-[11px] text-slatex-500">Oculta o muestra todas las refacciones de una marca o proveedor en un clic</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <select id="bulk-vis-type" class="h-9 bg-white/95 border border-slatex-200/90 rounded-full px-3 text-xs font-semibold text-slatex-700 focus:outline-none focus:border-brand-500">
+            <option value="brand">Por Marca</option>
+            <option value="supplier">Por Proveedor</option>
+          </select>
+          <select id="bulk-vis-value" class="h-9 min-w-[170px] max-w-[240px] bg-white/95 border border-slatex-200/90 rounded-full px-3 text-xs text-slatex-700 focus:outline-none focus:border-brand-500">
+            <option value="">Selecciona...</option>
+          </select>
+          <button id="btn-bulk-hide" type="button" class="h-9 px-3.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-40" disabled>
+            <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+            Ocultar todas
+          </button>
+          <button id="btn-bulk-show" type="button" class="h-9 px-3.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-40" disabled>
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+            Mostrar todas
+          </button>
+        </div>
+      </div>
       </div>
 
       <div id="admin-catalog-section" class="space-y-6">
@@ -1390,36 +1442,6 @@
       </div>
 
 
-      <!-- Visibilidad por lote (Marca / Proveedor) -->
-      <div class="liquid-glass-light rounded-3xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-            <i data-lucide="eye-off" class="w-4 h-4"></i>
-          </div>
-          <div>
-            <p class="text-xs font-bold text-slatex-900">Visibilidad por lote</p>
-            <p id="bulk-vis-summary" class="text-[11px] text-slatex-500">Oculta o muestra todas las refacciones de una marca o proveedor en un clic</p>
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-          <select id="bulk-vis-type" class="h-9 bg-white/95 border border-slatex-200/90 rounded-full px-3 text-xs font-semibold text-slatex-700 focus:outline-none focus:border-brand-500">
-            <option value="brand">Por Marca</option>
-            <option value="supplier">Por Proveedor</option>
-          </select>
-          <select id="bulk-vis-value" class="h-9 min-w-[170px] max-w-[240px] bg-white/95 border border-slatex-200/90 rounded-full px-3 text-xs text-slatex-700 focus:outline-none focus:border-brand-500">
-            <option value="">Selecciona...</option>
-          </select>
-          <button id="btn-bulk-hide" type="button" class="h-9 px-3.5 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-40" disabled>
-            <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
-            Ocultar todas
-          </button>
-          <button id="btn-bulk-show" type="button" class="h-9 px-3.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-40" disabled>
-            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-            Mostrar todas
-          </button>
-        </div>
-      </div>
-
       <!-- Admin Filter & Search Toolbar -->
       <div class="liquid-glass-light rounded-3xl p-4 flex flex-col md:flex-row items-center justify-between gap-3">
         <div class="relative w-full md:max-w-sm">
@@ -1443,6 +1465,20 @@
               <option value="all">Foto: Todas</option>
               <option value="with">Con foto</option>
               <option value="without">Sin foto</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slatex-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+          <div class="relative">
+            <select id="admin-sort-filter" class="appearance-none h-10 text-xs font-semibold bg-white/90 border border-slatex-200/90 rounded-full pl-4 pr-9 text-slatex-700 focus:outline-none focus:border-brand-500 cursor-pointer">
+              <option value="default">Orden: Más recientes</option>
+              <option value="name-asc">Nombre: A–Z</option>
+              <option value="name-desc">Nombre: Z–A</option>
+              <option value="part-asc">N° parte: A–Z</option>
+              <option value="price-asc">Precio: menor a mayor</option>
+              <option value="price-desc">Precio: mayor a menor</option>
+              <option value="photo-first">Con foto primero</option>
+              <option value="no-photo-first">Sin foto primero</option>
+              <option value="featured-first">Destacadas primero</option>
             </select>
             <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slatex-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           </div>
@@ -2567,15 +2603,25 @@
       return [primary, ...extras.filter((u) => u && u !== primary)];
     }
 
-    function setCardImageSlide(container, images, idx) {
+    function setCardImageSlide(container, images, idx, dir = 0) {
       if (!container || !images.length) return;
+      const prevIdx = Number(container.dataset.imgIdx || 0);
       const safeIdx = ((idx % images.length) + images.length) % images.length;
+      if (safeIdx === prevIdx && dir === 0) return;
+      const moveDir = dir !== 0 ? (dir > 0 ? 1 : -1) : (safeIdx > prevIdx ? 1 : -1);
       container.dataset.imgIdx = String(safeIdx);
       const imgEl = container.querySelector('.gallery-slide-img');
-      if (imgEl) imgEl.src = images[safeIdx];
+      if (imgEl) {
+        imgEl.classList.remove('gallery-anim-next', 'gallery-anim-prev');
+        imgEl.src = images[safeIdx];
+        void imgEl.offsetWidth;
+        imgEl.classList.add(moveDir >= 0 ? 'gallery-anim-next' : 'gallery-anim-prev');
+      }
       container.querySelectorAll('.gallery-dot').forEach((d, i) => {
-        d.className = 'gallery-dot w-1.5 h-1.5 rounded-full transition-all ' + (i === safeIdx ? 'bg-brand-600 scale-125' : 'bg-white/80');
+        d.className = 'gallery-dot h-1.5 rounded-full transition-all duration-300 cursor-pointer ' + (i === safeIdx ? 'w-4 bg-brand-600 shadow-sm' : 'w-1.5 bg-slatex-900/35 hover:bg-slatex-900/60');
       });
+      const counterEl = container.querySelector('.gallery-counter');
+      if (counterEl) counterEl.textContent = `${safeIdx + 1} / ${images.length}`;
     }
 
     function getCarLoaderHTML(label, compact = false) {
@@ -2949,8 +2995,11 @@
                 <img src="${esc(imgs[0])}" alt="${esc(p.name)}" class="gallery-slide-img absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-xl group-hover:scale-105 transition-transform duration-500" />
                 <div class="part-image-glaze-dark"></div>
                 ${multi ? `
-                  <button type="button" data-gallery-nav="-1" class="gallery-nav-btn absolute z-10 left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm text-xs" aria-label="Imagen anterior">‹</button>
-                  <button type="button" data-gallery-nav="1" class="gallery-nav-btn absolute z-10 right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm text-xs" aria-label="Siguiente imagen">›</button>
+                  <button type="button" data-gallery-nav="-1" class="gallery-nav-btn absolute z-10 left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm text-xs transition-colors" aria-label="Imagen anterior">‹</button>
+                  <button type="button" data-gallery-nav="1" class="gallery-nav-btn absolute z-10 right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm text-xs transition-colors" aria-label="Siguiente imagen">›</button>
+                  <div class="absolute z-10 bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2 py-1 rounded-full bg-white/75 backdrop-blur-sm shadow-sm">
+                    ${imgs.map((_, i) => `<button type="button" data-gallery-dot="${i}" class="gallery-dot h-1.5 rounded-full transition-all duration-300 cursor-pointer ${i === 0 ? 'w-4 bg-brand-600 shadow-sm' : 'w-1.5 bg-slatex-900/35 hover:bg-slatex-900/60'}" aria-label="Ver imagen ${i + 1}"></button>`).join('')}
+                  </div>
                 ` : ''}
               </div>
               <div class="mt-3 min-w-0">
@@ -3158,8 +3207,11 @@
                 <img src="${esc(imgs[0])}" alt="${esc(p.name)}" loading="lazy" class="gallery-slide-img absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-lg sm:rounded-xl group-hover:scale-105 transition-transform duration-500" />
                 <div class="part-image-glaze"></div>
                 ${multi ? `
-                  <button type="button" data-gallery-nav="-1" class="gallery-nav-btn absolute z-10 left-1.5 sm:left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slatex-950/60 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm text-xs" aria-label="Imagen anterior">‹</button>
-                  <button type="button" data-gallery-nav="1" class="gallery-nav-btn absolute z-10 right-1.5 sm:right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slatex-950/60 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm text-xs" aria-label="Siguiente imagen">›</button>
+                  <button type="button" data-gallery-nav="-1" class="gallery-nav-btn absolute z-10 left-1.5 sm:left-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slatex-950/60 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm text-xs transition-colors" aria-label="Imagen anterior">‹</button>
+                  <button type="button" data-gallery-nav="1" class="gallery-nav-btn absolute z-10 right-1.5 sm:right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-slatex-950/60 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm text-xs transition-colors" aria-label="Siguiente imagen">›</button>
+                  <div class="absolute z-10 bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1 px-2 py-1 rounded-full bg-white/75 backdrop-blur-sm shadow-sm">
+                    ${imgs.map((_, i) => `<button type="button" data-gallery-dot="${i}" class="gallery-dot h-1.5 rounded-full transition-all duration-300 cursor-pointer ${i === 0 ? 'w-4 bg-brand-600 shadow-sm' : 'w-1.5 bg-slatex-900/35 hover:bg-slatex-900/60'}" aria-label="Ver imagen ${i + 1}"></button>`).join('')}
+                  </div>
                 ` : ''}
                 <span class="hidden sm:inline-flex absolute z-10 top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/85 backdrop-blur-md text-slatex-700 border border-white shadow-sm">
                   ${esc(p.category)}
@@ -3269,30 +3321,40 @@
       if (!p) return;
       const modal = document.getElementById('detail-modal');
       const body = document.getElementById('detail-modal-body');
+      const detailImgs = getPartImages(p);
+      const detailMulti = detailImgs.length > 1;
 
       body.innerHTML = `
         <div class="flex items-start justify-between gap-4">
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-700">${p.brand} · ${p.category}</span>
-            <h3 class="text-lg font-extrabold text-slatex-900 leading-tight mt-0.5">${p.name}</h3>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-700">${esc(p.brand)} · ${esc(p.category)}</span>
+            <h3 class="text-lg font-extrabold text-slatex-900 leading-tight mt-0.5">${esc(p.name)}</h3>
           </div>
           <button id="btn-close-detail" type="button" class="p-2 rounded-full text-slatex-400 hover:text-slatex-700 hover:bg-slatex-100 transition-colors shrink-0">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
 
-        <div class="relative mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 aspect-[16/9] border border-slatex-200/80">
-          <img src="${esc(getPartImages(p)[0] || DEFAULT_PLACEHOLDER_IMG)}" alt="${esc(p.name)}" class="absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-xl" />
+        <div class="gallery-wrap relative mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-slatex-100 via-white to-brand-50/40 aspect-[16/9] border border-slatex-200/80 select-none" data-part-gallery="${p.id}" data-img-idx="0">
+          <img src="${esc(detailImgs[0] || DEFAULT_PLACEHOLDER_IMG)}" alt="${esc(p.name)}" class="gallery-slide-img absolute inset-0 m-auto max-w-full max-h-full w-auto h-auto object-contain rounded-xl" />
           <div class="part-image-glaze"></div>
+          ${detailMulti ? `
+            <button type="button" data-gallery-nav="-1" class="gallery-nav-btn absolute z-10 left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm text-base shadow-md transition-colors" aria-label="Imagen anterior">‹</button>
+            <button type="button" data-gallery-nav="1" class="gallery-nav-btn absolute z-10 right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-slatex-950/65 hover:bg-brand-600 text-white flex items-center justify-center backdrop-blur-sm text-base shadow-md transition-colors" aria-label="Siguiente imagen">›</button>
+            <span class="gallery-counter absolute z-10 top-3 right-3 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slatex-950/65 text-white backdrop-blur-sm">1 / ${detailImgs.length}</span>
+            <div class="absolute z-10 bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/80 backdrop-blur-sm shadow-sm">
+              ${detailImgs.map((_, i) => `<button type="button" data-gallery-dot="${i}" class="gallery-dot h-1.5 rounded-full transition-all duration-300 cursor-pointer ${i === 0 ? 'w-4 bg-brand-600 shadow-sm' : 'w-1.5 bg-slatex-900/35 hover:bg-slatex-900/60'}" aria-label="Ver imagen ${i + 1}"></button>`).join('')}
+            </div>
+          ` : ''}
         </div>
 
         <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="p-3.5 rounded-2xl bg-slatex-100/80 border border-slatex-200/80 flex items-center justify-between gap-2">
             <div>
               <span class="block text-[10px] font-semibold uppercase tracking-wider text-slatex-500">Número de Parte</span>
-              <span class="font-mono text-sm font-bold text-brand-800">${p.partNumber}</span>
+              <span class="font-mono text-sm font-bold text-brand-800">${esc(p.partNumber)}</span>
             </div>
-            <button type="button" data-copy="${p.partNumber}" class="copy-code-btn px-3 py-1.5 rounded-full bg-white border border-slatex-200 hover:border-brand-400 text-xs font-semibold text-slatex-700 inline-flex items-center gap-1">
+            <button type="button" data-copy="${esc(p.partNumber)}" class="copy-code-btn px-3 py-1.5 rounded-full bg-white border border-slatex-200 hover:border-brand-400 text-xs font-semibold text-slatex-700 inline-flex items-center gap-1">
               <i data-lucide="copy" class="w-3 h-3"></i>
               Copiar
             </button>
@@ -3308,14 +3370,14 @@
         </div>
 
         <div class="mt-5 space-y-4">
-          <p class="text-sm text-slatex-600 leading-relaxed">${p.description}</p>
+          <p class="text-sm text-slatex-600 leading-relaxed">${esc(p.description)}</p>
 
           <div>
             <h4 class="text-[11px] font-bold uppercase tracking-wider text-slatex-400 mb-2">Códigos OEM equivalentes</h4>
             <div class="flex flex-wrap gap-1.5">
               ${p.oemCodes.map((code) => `
-                <button type="button" data-copy="${code}" class="copy-code-btn font-mono text-xs px-3 py-1 rounded-full bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 inline-flex items-center gap-1 transition-colors">
-                  ${code}
+                <button type="button" data-copy="${esc(code)}" class="copy-code-btn font-mono text-xs px-3 py-1 rounded-full bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 inline-flex items-center gap-1 transition-colors">
+                  ${esc(code)}
                   <i data-lucide="copy" class="w-3 h-3 opacity-70"></i>
                 </button>
               `).join('')}
@@ -3328,7 +3390,7 @@
               ${p.compatibility.map((car) => `
                 <li class="flex items-center gap-2">
                   <i data-lucide="check" class="w-4 h-4 text-brand-600 shrink-0"></i>
-                  <span>${car}</span>
+                  <span>${esc(car)}</span>
                 </li>
               `).join('')}
             </ul>
@@ -4338,9 +4400,39 @@
       showToast(`Pedido ${folio} registrado`);
     });
 
-    document.getElementById('detail-modal').addEventListener('click', (e) => {
-      if (e.target.id === 'detail-modal') closeDetailModal();
+    function bindSafeBackdropClose(el, onClose) {
+      if (!el || typeof onClose !== 'function') return;
+      let startedOnBackdrop = false;
+      const markStart = (e) => { startedOnBackdrop = (e.target === el); };
+      el.addEventListener('pointerdown', markStart);
+      el.addEventListener('mousedown', markStart);
+      el.addEventListener('click', (e) => {
+        if (startedOnBackdrop && e.target === el) onClose();
+        startedOnBackdrop = false;
+      });
+    }
+
+    // Bloquea el scroll del fondo automáticamente cuando cualquier ventana flotante está abierta
+    const MODAL_LOCK_IDS = [
+      'detail-modal', 'cart-drawer', 'customer-portal-modal', 'password-recovery-modal',
+      'admin-delete-modal', 'admin-csv-modal', 'admin-supplier-modal',
+      'admin-history-modal', 'admin-barcode-modal', 'admin-scanner-modal'
+    ];
+    function syncBodyModalLock() {
+      const anyOpen = MODAL_LOCK_IDS.some((id) => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      });
+      document.body.classList.toggle('vm-modal-open', anyOpen);
+    }
+    const modalLockObserver = new MutationObserver(syncBodyModalLock);
+    MODAL_LOCK_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) modalLockObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
     });
+    syncBodyModalLock();
+
+    bindSafeBackdropClose(document.getElementById('detail-modal'), closeDetailModal);
 
     // Header logo always returns to main store view
     const headerBrandLink = document.getElementById('header-brand-link');
@@ -4368,22 +4460,56 @@
       });
     }
 
-    // Delegated click handler for multi-image arrows in catalog, featured & detail modal
+    // Delegated click + swipe handler for multi-image galleries (catalog, featured & detail modal)
     document.addEventListener('click', (e) => {
+      const dotBtn = e.target.closest('.gallery-dot');
+      if (dotBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const wrap = dotBtn.closest('.gallery-wrap');
+        if (!wrap) return;
+        const part = PARTS.find((x) => x.id === wrap.getAttribute('data-part-gallery'));
+        if (!part) return;
+        const targetIdx = Number(dotBtn.getAttribute('data-gallery-dot') || 0);
+        setCardImageSlide(wrap, getPartImages(part), targetIdx);
+        return;
+      }
       const navBtn = e.target.closest('.gallery-nav-btn');
       if (!navBtn) return;
       e.preventDefault();
       e.stopPropagation();
       const wrap = navBtn.closest('.gallery-wrap');
       if (!wrap) return;
-      const partId = wrap.getAttribute('data-part-gallery');
-      const part = PARTS.find((x) => x.id === partId);
+      const part = PARTS.find((x) => x.id === wrap.getAttribute('data-part-gallery'));
       if (!part) return;
       const imgs = getPartImages(part);
       const curIdx = Number(wrap.dataset.imgIdx || 0);
       const dir = Number(navBtn.getAttribute('data-gallery-nav') || 1);
-      setCardImageSlide(wrap, imgs, curIdx + dir);
+      setCardImageSlide(wrap, imgs, curIdx + dir, dir);
     }, true);
+
+    let galleryTouchStartX = null;
+    let galleryTouchWrap = null;
+    document.addEventListener('touchstart', (e) => {
+      const wrap = e.target.closest('.gallery-wrap');
+      if (!wrap || !wrap.querySelector('.gallery-nav-btn')) { galleryTouchWrap = null; galleryTouchStartX = null; return; }
+      galleryTouchWrap = wrap;
+      galleryTouchStartX = e.touches && e.touches[0] ? e.touches[0].clientX : null;
+    }, { passive: true });
+    document.addEventListener('touchend', (e) => {
+      if (!galleryTouchWrap || galleryTouchStartX === null) return;
+      const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : galleryTouchStartX;
+      const dx = endX - galleryTouchStartX;
+      const wrap = galleryTouchWrap;
+      galleryTouchWrap = null;
+      galleryTouchStartX = null;
+      if (Math.abs(dx) < 35) return;
+      const part = PARTS.find((x) => x.id === wrap.getAttribute('data-part-gallery'));
+      if (!part) return;
+      const dir = dx < 0 ? 1 : -1;
+      const curIdx = Number(wrap.dataset.imgIdx || 0);
+      setCardImageSlide(wrap, getPartImages(part), curIdx + dir, dir);
+    }, { passive: true });
 
     // Global Escape closes the topmost open modal/drawer
     document.addEventListener('keydown', (e) => {
@@ -4567,6 +4693,7 @@
     let adminSearch = '';
     let adminCat = 'Todas';
     let adminPhotoFilter = 'all';
+    let adminSort = 'default';
 
     function hasPartRealPhoto(p) {
       if (!p) return false;
@@ -4739,9 +4866,7 @@
     document.getElementById('btn-quick-add-supplier').addEventListener('click', () => openSupplierModal());
     document.getElementById('close-sup-modal').addEventListener('click', closeSupplierModal);
     document.getElementById('cancel-sup-modal').addEventListener('click', closeSupplierModal);
-    document.getElementById('admin-supplier-modal').addEventListener('click', (e) => {
-      if (e.target.id === 'admin-supplier-modal') closeSupplierModal();
-    });
+    bindSafeBackdropClose(document.getElementById('admin-supplier-modal'), closeSupplierModal);
 
     document.getElementById('admin-supplier-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -5101,6 +5226,25 @@
         return [p.partNumber, p.barcode || '', p.supplier || '', p.name, p.brand, p.category, ...(p.oemCodes || [])].join(' ').toLowerCase().includes(q);
       });
 
+      const tieBreak = (a, b) => (a.partNumber || '').localeCompare(b.partNumber || '', 'es') || String(a.id).localeCompare(String(b.id));
+      if (adminSort === 'name-asc') {
+        filtered.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es') || tieBreak(a, b));
+      } else if (adminSort === 'name-desc') {
+        filtered.sort((a, b) => (b.name || '').localeCompare(a.name || '', 'es') || tieBreak(a, b));
+      } else if (adminSort === 'part-asc') {
+        filtered.sort((a, b) => (a.partNumber || '').localeCompare(b.partNumber || '', 'es') || String(a.id).localeCompare(String(b.id)));
+      } else if (adminSort === 'price-asc') {
+        filtered.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0) || tieBreak(a, b));
+      } else if (adminSort === 'price-desc') {
+        filtered.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0) || tieBreak(a, b));
+      } else if (adminSort === 'photo-first') {
+        filtered.sort((a, b) => Number(hasPartRealPhoto(b)) - Number(hasPartRealPhoto(a)) || tieBreak(a, b));
+      } else if (adminSort === 'no-photo-first') {
+        filtered.sort((a, b) => Number(hasPartRealPhoto(a)) - Number(hasPartRealPhoto(b)) || tieBreak(a, b));
+      } else if (adminSort === 'featured-first') {
+        filtered.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || tieBreak(a, b));
+      }
+
       const tbody = document.getElementById('admin-table-body');
       const empty = document.getElementById('admin-empty-state');
 
@@ -5149,18 +5293,18 @@
                   </span>
                 </button>
                 <div class="min-w-0">
-                  <div class="flex items-center gap-1.5"><p class="font-bold text-slatex-900 text-xs sm:text-sm truncate max-w-[185px]">${p.name}</p>${p.hidden ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-slatex-200 text-slatex-600 shrink-0">Oculta</span>' : ''}</div>
-                  <p class="text-[11px] text-slatex-500">${p.brand} · <span class="text-brand-700 font-semibold">${p.supplier || 'Sin proveedor'}</span></p>
+                  <div class="flex items-center gap-1.5"><p class="font-bold text-slatex-900 text-xs sm:text-sm truncate max-w-[185px]">${esc(p.name)}</p>${p.hidden ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide bg-slatex-200 text-slatex-600 shrink-0">Oculta</span>' : ''}</div>
+                  <p class="text-[11px] text-slatex-500">${esc(p.brand)} · <span class="text-brand-700 font-semibold">${esc(p.supplier || 'Sin proveedor')}</span></p>
                 </div>
               </div>
             </td>
             <td class="py-3.5 px-4">
               <div class="space-y-1">
-                <span class="font-mono text-xs font-semibold text-brand-800 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200 inline-block">${p.partNumber}</span>
+                <span class="font-mono text-xs font-semibold text-brand-800 bg-brand-50 px-2.5 py-0.5 rounded-full border border-brand-200 inline-block">${esc(p.partNumber)}</span>
                 <div>
                   <button type="button" data-admin-barcode="${p.id}" class="admin-barcode-btn inline-flex items-center gap-1 font-mono text-[11px] text-slatex-600 hover:text-brand-700 transition-colors" title="Ver código de barras">
                     <i data-lucide="barcode" class="w-3.5 h-3.5"></i>
-                    <span>${bc}</span>
+                    <span>${esc(bc)}</span>
                   </button>
                 </div>
               </div>
@@ -5226,6 +5370,15 @@
       adminPhotoFilterEl.addEventListener('change', (e) => {
         adminPage = 1;
         adminPhotoFilter = e.target.value;
+        renderAdmin();
+      });
+    }
+
+    const adminSortFilterEl = document.getElementById('admin-sort-filter');
+    if (adminSortFilterEl) {
+      adminSortFilterEl.addEventListener('change', (e) => {
+        adminPage = 1;
+        adminSort = e.target.value;
         renderAdmin();
       });
     }
@@ -6298,6 +6451,7 @@
       if (added > 0) {
         if (sbClient && sbAdminUser) {
           (async () => {
+            let failed = 0;
             try {
               const newItems = PARTS.slice(0, added);
               for (const item of newItems) {
@@ -6308,12 +6462,17 @@
                   cost_price: item.costPrice, price: item.price, supplier_id: supId,
                   image_url: item.image, description: item.description, featured: false
                 }).select().single();
-                if (!error && ins) {
+                if (error || !ins) {
+                  failed++;
+                } else {
                   await sbClient.from('part_price_history').insert({ part_id: ins.id, cost_price: item.costPrice, price: item.price, note: 'Importación CSV' });
                 }
               }
               await loadAdminDataFromSupabase();
-            } catch (_) {}
+              if (failed > 0) showToast(`${failed} de ${added} no se guardaron en la nube. Revisa tu sesión de administrador.`);
+            } catch (_) {
+              showToast('La importación no se pudo guardar en la nube.');
+            }
           })();
         }
         saveParts();
@@ -6344,7 +6503,10 @@
 
       const fetchRange = async (from, to) => {
         let q = sbClient.from(tableName).select('*');
-        if (orderCol) q = q.order(orderCol, { ascending });
+        if (orderCol) {
+          q = q.order(orderCol, { ascending });
+          if (orderCol !== 'id') q = q.order('id', { ascending: true });
+        }
         return q.range(from, to);
       };
 
@@ -6951,7 +7113,7 @@
 
         if (adminOk) {
           try {
-            if (localStorage.getItem('victoria_active_view') === 'admin') setView('admin');
+            if (localStorage.getItem('victoria_active_view') === 'admin' && currentView !== 'admin') setView('admin');
           } catch (_) {}
           if (forceReload || prevId !== lastAppliedUserId) {
             await loadAdminDataFromSupabase();
@@ -7133,11 +7295,9 @@
         window.__pendingCheckoutAfterAuth = false;
         closePortal();
       });
-      portalModal.addEventListener('click', (e) => {
-        if (e.target === portalModal) {
-          window.__pendingCheckoutAfterAuth = false;
-          closePortal();
-        }
+      bindSafeBackdropClose(portalModal, () => {
+        window.__pendingCheckoutAfterAuth = false;
+        closePortal();
       });
       document.getElementById('btn-portal-tab-account').addEventListener('click', () => switchPortalTab('account'));
       document.getElementById('btn-portal-tab-history').addEventListener('click', () => switchPortalTab('history'));
@@ -7236,7 +7396,12 @@
       const now = Date.now();
       if (now - lastVisibilitySync < 3000) return;
       lastVisibilitySync = now;
-      if (sbAdminUser) loadAdminDataFromSupabase();
+      if (sbAdminUser) {
+        const savedScrollY = window.scrollY;
+        loadAdminDataFromSupabase().finally(() => {
+          if (currentView === 'admin') window.scrollTo({ top: savedScrollY, behavior: 'auto' });
+        });
+      }
       else loadPublicCatalogFromSupabase();
     });
     document.addEventListener('click', (e) => {
