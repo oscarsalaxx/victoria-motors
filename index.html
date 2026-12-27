@@ -354,10 +354,37 @@
         linear-gradient(180deg, rgba(100, 116, 139, 0.06) 0%, rgba(255, 255, 255, 0) 45%, rgba(51, 65, 85, 0.16) 100%);
     }
 
-    /* Bloqueo de scroll de fondo cuando hay una ventana flotante abierta */
+    /* Desvanecimiento suave transparente en las 4 orillas de las imágenes de refacciones */
+    .gallery-slide-img,
+    #form-image-preview,
+    #cart-items img,
+    #admin-table-body img {
+      -webkit-mask-image:
+        linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
+        linear-gradient(to bottom, transparent 0%, #000 7%, #000 93%, transparent 100%);
+      -webkit-mask-composite: source-in;
+      mask-image:
+        linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
+        linear-gradient(to bottom, transparent 0%, #000 7%, #000 93%, transparent 100%);
+      mask-composite: intersect;
+    }
+
+    /* Bloqueo estricto de scroll de fondo cuando hay una ventana flotante abierta */
+    html.vm-modal-open,
     body.vm-modal-open {
       overflow: hidden !important;
-      overscroll-behavior: none;
+      overscroll-behavior: none !important;
+    }
+    body.vm-modal-open {
+      position: fixed !important;
+      left: 0;
+      right: 0;
+      width: 100%;
+    }
+    #form-image-dropzone.is-dragover {
+      border-color: #7c3aed !important;
+      background-color: rgba(139, 92, 246, 0.1) !important;
+      transform: scale(1.01);
     }
 
     /* Animación suave al deslizar o cambiar imágenes de refacción */
@@ -2047,6 +2074,18 @@
               <span>Subir archivo</span>
               <input id="form-image-file" type="file" accept="image/*" class="hidden" />
             </label>
+          </div>
+
+          <div id="form-image-dropzone" role="button" tabindex="0" class="w-full rounded-2xl border-2 border-dashed border-slatex-300 bg-white/80 hover:border-brand-400 hover:bg-brand-50/40 px-4 py-4 text-center cursor-pointer transition-all select-none">
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pointer-events-none">
+              <div class="w-9 h-9 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center shrink-0">
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+              </div>
+              <div class="text-center sm:text-left">
+                <p class="text-xs font-bold text-slatex-800">Arrastra aquí una imagen</p>
+                <p class="text-[11px] text-slatex-500">Desde tu computadora, otra pestaña del navegador, pégala con <span class="font-semibold">Ctrl+V</span> o haz clic para elegir</p>
+              </div>
+            </div>
           </div>
 
           <div class="flex items-center gap-4">
@@ -4415,15 +4454,29 @@
     // Bloquea el scroll del fondo automáticamente cuando cualquier ventana flotante está abierta
     const MODAL_LOCK_IDS = [
       'detail-modal', 'cart-drawer', 'customer-portal-modal', 'password-recovery-modal',
-      'admin-delete-modal', 'admin-csv-modal', 'admin-supplier-modal',
+      'admin-form-modal', 'admin-delete-modal', 'admin-csv-modal', 'admin-supplier-modal',
       'admin-history-modal', 'admin-barcode-modal', 'admin-scanner-modal'
     ];
+    let __vmLockedScrollY = 0;
+    let __vmIsModalLocked = false;
     function syncBodyModalLock() {
       const anyOpen = MODAL_LOCK_IDS.some((id) => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
       });
-      document.body.classList.toggle('vm-modal-open', anyOpen);
+      if (anyOpen && !__vmIsModalLocked) {
+        __vmLockedScrollY = window.scrollY || window.pageYOffset || 0;
+        __vmIsModalLocked = true;
+        document.documentElement.classList.add('vm-modal-open');
+        document.body.classList.add('vm-modal-open');
+        document.body.style.top = `-${__vmLockedScrollY}px`;
+      } else if (!anyOpen && __vmIsModalLocked) {
+        __vmIsModalLocked = false;
+        document.documentElement.classList.remove('vm-modal-open');
+        document.body.classList.remove('vm-modal-open');
+        document.body.style.top = '';
+        window.scrollTo({ top: __vmLockedScrollY, behavior: 'auto' });
+      }
     }
     const modalLockObserver = new MutationObserver(syncBodyModalLock);
     MODAL_LOCK_IDS.forEach((id) => {
@@ -5519,17 +5572,137 @@
       });
     }
 
-    document.getElementById('form-image-file').addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
+    function applyFormImageFile(file, msg = 'Imagen cargada; pulsa Guardar para subirla') {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        showToast('El archivo debe ser una imagen');
+        return;
+      }
       formPendingImageFile = file;
       const reader = new FileReader();
       reader.onload = (ev) => {
         formSelectedImage = ev.target.result;
         document.getElementById('form-image-preview').src = formSelectedImage;
+        if (msg) showToast(msg);
       };
       reader.readAsDataURL(file);
-    });
+    }
+
+    function extractDroppedImageUrl(dt) {
+      if (!dt) return '';
+      const html = dt.getData('text/html') || '';
+      if (html) {
+        const match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+        if (match && match[1]) return match[1].trim();
+      }
+      const uriList = (dt.getData('text/uri-list') || '').split(/\r?\n/).map((s) => s.trim()).find((s) => s && !s.startsWith('#'));
+      if (uriList) return uriList;
+      const plain = (dt.getData('text/plain') || '').trim();
+      if (/^(https?:\/\/|data:image\/)/i.test(plain)) return plain;
+      return '';
+    }
+
+    async function applyDroppedImageUrl(rawUrl) {
+      const url = (rawUrl || '').trim();
+      if (!/^(https?:\/\/|data:image\/)/i.test(url)) {
+        showToast('No se detectó una imagen válida al arrastrar');
+        return;
+      }
+      if (url.startsWith('data:image/')) {
+        try {
+          const blob = await (await fetch(url)).blob();
+          const ext = (blob.type.split('/')[1] || 'jpg').replace(/[^a-z0-9]/gi, '');
+          const file = new File([blob], `arrastrada_${Date.now()}.${ext}`, { type: blob.type || 'image/jpeg' });
+          applyFormImageFile(file, 'Imagen cargada; pulsa Guardar para subirla');
+        } catch (_) {
+          formPendingImageFile = null;
+          formSelectedImage = url;
+          document.getElementById('form-image-preview').src = url;
+          showToast('Imagen cargada; pulsa Guardar para aplicarla');
+        }
+        return;
+      }
+      showToast('Descargando imagen arrastrada...');
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const blob = await resp.blob();
+        if (!blob.type.startsWith('image/')) throw new Error('No es imagen');
+        const ext = (blob.type.split('/')[1] || 'jpg').replace(/[^a-z0-9]/gi, '').replace('jpeg', 'jpg');
+        const file = new File([blob], `arrastrada_${Date.now()}.${ext}`, { type: blob.type });
+        applyFormImageFile(file, 'Imagen lista para subir a Supabase al guardar');
+      } catch (_) {
+        formPendingImageFile = null;
+        formSelectedImage = url;
+        document.getElementById('form-image-preview').src = url;
+        showToast('Imagen cargada desde su enlace (el sitio bloqueó la descarga directa); pulsa Guardar');
+      }
+    }
+
+    const formImageInputEl = document.getElementById('form-image-file');
+    if (formImageInputEl) {
+      formImageInputEl.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        applyFormImageFile(file, '');
+      });
+    }
+
+    const formImageDropzoneEl = document.getElementById('form-image-dropzone');
+    if (formImageDropzoneEl) {
+      const setOver = (on) => formImageDropzoneEl.classList.toggle('is-dragover', on);
+      formImageDropzoneEl.addEventListener('click', () => {
+        if (formImageInputEl) formImageInputEl.click();
+      });
+      formImageDropzoneEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (formImageInputEl) formImageInputEl.click();
+        }
+      });
+      ['dragenter', 'dragover'].forEach((evt) => {
+        formImageDropzoneEl.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOver(true);
+        });
+      });
+      ['dragleave', 'dragend'].forEach((evt) => {
+        formImageDropzoneEl.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOver(false);
+        });
+      });
+      formImageDropzoneEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setOver(false);
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files.length > 0) {
+          applyFormImageFile(dt.files[0]);
+          return;
+        }
+        const url = extractDroppedImageUrl(dt);
+        if (url) applyDroppedImageUrl(url);
+        else showToast('Arrastra un archivo de imagen o una imagen desde otra pestaña');
+      });
+    }
+
+    // Permitir pegar imagen con Ctrl+V dentro de la ventana de editar/agregar refacción
+    const adminFormModalEl = document.getElementById('admin-form-modal');
+    if (adminFormModalEl) {
+      adminFormModalEl.addEventListener('paste', (e) => {
+        const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
+        const imgItem = items.find((it) => it.type && it.type.startsWith('image/'));
+        if (imgItem) {
+          const f = imgItem.getAsFile();
+          if (f) {
+            e.preventDefault();
+            applyFormImageFile(f, 'Imagen pegada; pulsa Guardar para subirla');
+          }
+        }
+      });
+    }
 
     function getVehicleMakesList() {
       return [...new Set(getAllVehicleEntries().map((v) => v.make).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
